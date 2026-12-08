@@ -1,152 +1,95 @@
 # Period Tracker — UI specification
 
-Status: v1.2 (UI iteration 2: no scrolling). Session 1 wrote the v1 draft. Iteration 1 replaced the text-only main screen with a cycle ring and restyled the widget to match. Iteration 2 removes the scroll view: the main screen fits its window on every platform. Items marked **Open** need the engineer's decision.
+Status: v2.0 (Forecast redesign). The screen is the weather. Replaces the v1.x cycle-ring design. The detailed per-platform designs are in [design/](design/): [iPhone and iPad](design/iphone-forecast.md), [Mac](design/mac-forecast.md), [Watch](design/watch-forecast.md). Where those files differ from this summary, this file governs; the boundary below was reconciled across all three.
 
 ## Principle
 
-One screen per platform. Minimal: show where the user is in their cycle at a glance, and let them log a period start in one tap.
+One screen per platform. The screen shows the cycle as weather: where the user is in their cycle and what the next period looks like, at a glance. One tap logs a period start.
+
+## Weather mapping (shared rule)
+
+Implemented in `WeatherCondition` (PeriodCore), tested.
+
+| Cycle | Day (06:00–17:59) | Night (18:00–05:59) |
+|---|---|---|
+| Period (`menstrual`) | Rain (`cloud.rain.fill`) | Thunderstorm with lightning (`cloud.bolt.rain.fill`) |
+| Any other phase | Sunny (`sun.max.fill`) | Clear night, moon (`moon.stars.fill`) |
+| Nothing logged | No data (`cloud.fill`) | No data (`cloud.fill`) |
+
+- Clock: device local time (`Calendar.current`). No location, no sunrise data.
+- Hours outside 0–23 count as night.
+- The boundary is fixed at 06:00 and 18:00 on every platform. The Mac design had 19:00 and the Watch design had 18:00 to 17:59; both were aligned to this rule.
+- The screen re-reads the clock every minute, so the scene changes at the boundary without relaunch.
+- Every weather state has a word in the label (`Sunny`, `Clear night`, `Rain`, `Thunderstorm`, `No data`). State never depends on colour alone.
 
 ## Platforms
 
-| Surface | Platform | Shipped in v1 |
+| Surface | Platform | Layout |
 |---|---|---|
-| Main screen (`CycleSummaryView`) | iPhone, iPad, Mac | Yes (ring and beaver) |
-| Main screen (`CycleSummaryView`) | Apple Watch | Yes (ring only) |
-| Widget (`PeriodWidget`) | iPhone/iPad Home and Lock Screen | Yes |
-| Widget | Mac desktop | Yes (systemSmall, systemMedium) |
-| Widget | Watch complication | No (Open) |
+| Main screen (`CycleSummaryView`) | iPhone, iPad | Single screen: hero (weather symbol, DAY, cycle day, phase · weather, next-period line), actions, error, disclaimer. |
+| Main screen | Mac | Same stack in a 360×460 default window (minimum 300×400). Keyboard and menu commands, see Mac spec. |
+| Main screen | Apple Watch | Two vertical pages. Page 1: weather hero and disclaimer. Page 2: the two actions. |
+| Widget (`PeriodWidget`) | iPhone/iPad, Mac | Unchanged from v1.2 in this release (ring). Redesign is a later step. |
 
-Shared across platforms: the view, the cycle ring, the view model, the presentation rules, the cycle math, the storage format (`period-log.json`).
-Different per platform: window and layout sizing, storage location (see Data below).
+Shared across platforms: the weather rule, the palettes, the forecast wording, the view model, the cycle math, the storage format (`period-log.json`).
 
-## Visual language (iteration 1)
+Different per platform: window and paging, font sizes, glyph and numeral sizes, control sizes.
 
-Each cycle phase has one accent color. The accent tints the ring, the primary button, and the background wash. Text stays system-colored (`primary`, `secondary`) so contrast does not depend on the accent.
+## Visual language
 
-| Phase | Accent | Name in code |
-|---|---|---|
-| Period (`menstrual`) | Rose | `PhaseAccent.rose` |
-| Follicular | Mint | `PhaseAccent.mint` |
-| Fertile window | Sky | `PhaseAccent.sky` |
-| Luteal | Violet | `PhaseAccent.violet` |
+- Full-bleed scene (`ForecastSky`): a two-stop vertical gradient per weather, from the design spec palettes. Rain falls in rain and thunderstorm scenes. Thunderstorms flash every 6 to 14 seconds.
+- Text is white (scene forced to dark appearance). The primary button uses the weather's tint with its label colour.
+- Palettes: fixed sRGB values per weather, from the iPhone spec section 4 (the designers chose them; the engineer delegated colour choice).
 
-Accent colors are fixed RGB values so they look the same in light and dark mode.
-**Decision (iteration 1):** the accent colors above are the agent's proposal. **Open:** the engineer confirms or replaces them.
+## Main screen content
 
-## Beaver mascot (iteration 1)
+1. Weather symbol (pulses on sunny scenes; replaces with a symbol transition on change; hidden from VoiceOver).
+2. `DAY` caption and the cycle day numeral (hidden with no data; shows the day number with a numeric transition).
+3. `<Phase> · <Weather>` line, e.g. `Luteal · Clear night`. With no data: `No period logged yet` and `Tap below on the first day of your period.`
+4. Next-period line (`Next period in N days` / `Next period in 1 day` / `Period expected today` / `Period N days late`). Shown with data only.
+5. Primary button `Period started today`, disabled and retitled `Logged today` once today is logged.
+6. Secondary button `Undo last entry`, disabled when the log is empty. No confirmation (engineer-approved default).
+7. Error capsule (only on load or save failure): `Could not read saved data.` or `Could not save. Try again.`
+8. Disclaimer: `Estimates only. Not for contraception or medical decisions.`
 
-A Lottie beaver sits above the cycle ring on iPhone, iPad, and Mac. Apple Watch shows the ring without it, because lottie-ios has no watchOS slice.
+On Watch, items 1–4 and 6–8 minus the buttons are on page 1; the buttons are on page 2.
 
-- Scene: time of day from the device clock (morning 05:00–11:59, afternoon 12:00–17:59, night 18:00–04:59) × period day (current phase is `Period`). With no logged data, the regular scene is shown.
-- The clock is re-read every minute, so the scene follows the time of day while the screen is open.
-- Animations: six bundled Lottie files in `Packages/PeriodCore/Sources/PeriodCore/Resources/Beaver/`, generated by `tools/beaver/build_beavers.py`.
-- Size: up to 160 pt square, sized by the layout rule (`CycleLayout`, see Main screen). Hidden when the ring would be under 140 pt. Decorative: hidden from accessibility.
-- Reduce Motion: shows the first frame, not looping.
-- Widgets stay static. WidgetKit does not run looping Lottie.
+## Motion
 
-## Cycle ring
+- Ambient: rain (60 streaks, 120 on storms) at 30 fps; lightning on storms only.
+- Sunny glyph pulses slowly.
+- The numeral and glyph use content transitions on change.
+- Reduce Motion: no rain, no lightning, no pulse. The static scene and all text remain.
 
-A circular progress ring is the hero of the main screen and the widget.
+## Accessibility
 
-- Progress = `(cycleDay − 1) / cycleLength`, clamped to 0…1. Day 1 starts at zero; the ring fills across the estimated cycle.
-- Center: `Day` (caption), the cycle day number (large, rounded, bold, monospaced digits), and the phase name in primary text.
-- Stroke: 16 pt, round caps, accent color over a 20% accent track.
-- Size: fills the square the layout gives it, up to 200 pt. On Watch it shrinks to the available space. The day number is 28% of the ring's side (minimum 18 pt), so the text scales with the ring.
-- Animation: the ring eases to its new value when the cycle day changes. No animation when Reduce Motion is on.
-- Accessibility: the ring is one element labeled `Day N, <phase>`.
+- Dynamic Type: text uses text styles; the numeral is fixed in size per platform and does not scale above the platform maximum (see the design specs for the cap).
+- VoiceOver: the hero is one element, e.g. `Day 12, Luteal, Clear night. Next period in 16 days.` Buttons keep text labels.
+- Contrast: white text on every palette is checked in the design specs (4.5:1 or better on mid stops). Increase Contrast: the design specs add a darker scrim.
 
-## Main screen
+## Cycle math (estimates, unchanged)
 
-Layout (top to bottom, centered, vertical stack, 16 pt spacing, 8 pt on Watch). **Nothing scrolls on any platform.** The hero takes the height the text and buttons leave; its size comes from `CycleLayout`:
-
-- The ring side is the smaller of the hero's width and height, capped at 200 pt.
-- The beaver (when shown) takes 40% of the hero height after spacing, capped at 160 pt and the hero width.
-- The beaver is hidden when the ring would be under 140 pt, so the ring stays readable on short screens.
-- Text and buttons keep their natural size and are measured, not fixed.
-
-1. **Hero**
-   - With data: the cycle ring (see above). Below it, the next-period line.
-   - Without data: a dashed ring with a drop symbol in the same size. Title `No period logged yet`, body `Tap below on the first day of your period.`
-2. **Next-period line** (headline): `Next period in N days` / `Next period in 1 day` / `Period expected today` / `Period N days late`. Shown only with data.
-3. **Primary button**: `Period started today`. Prominent style, tinted with the phase accent. Disabled and retitled `Logged today` when today is already logged.
-4. **Secondary button**: `Undo last entry`. Bordered style. Disabled when the log is empty. Removes the most recent start.
-5. **Error line** (red, footnote): shown only when loading or saving fails: `Could not read saved data.` or `Could not save. Try again.`
-6. **Disclaimer** (caption2, secondary): `Estimates only. Not for contraception or medical decisions.`
-
-Background: a soft wash of the phase accent at the top fading to the system background. With no data, the wash is neutral.
-
-States:
-
-| State | Behavior |
-|---|---|
-| Empty | Dashed hero, empty message. Undo disabled. Neutral background. |
-| Logged, on-cycle | Ring, day, phase, next-period line, phase accent. |
-| Logged today | Primary button disabled. |
-| Late | Next-period line shows days late; no alarm styling in v1. Ring stays full at the last cycle day. |
-| Save error | Error line shown; in-memory change kept until next successful save. |
-| Corrupt file | Starts empty; error line shown. The file is not overwritten until the user logs or undoes. |
-
-No confirmation dialog for undo in v1. **Open:** should undo confirm?
-
-## Platform layout
-
-- **iPhone** (portrait and landscape): the stack is centered and fits the height; the ring and beaver shrink to fit. Buttons up to 320 pt wide.
-- **iPad** (all sizes, multitasking): same stack, centered, maximum content width 420 pt.
-- **Mac**: default window 360 × 460 pt (`defaultSize`). Minimum window 300 × 400 pt (`contentMinSize`), so the content always fits. Content centered. Standard window chrome.
-- **Apple Watch**: the same stack with no scroll view, small controls, and no beaver (the ring only). Button titles may wrap. **Open:** the approved content does not fit a 41 mm screen with a readable ring. Needs the engineer's choice (see Open item 6).
-
-Input: touch (iPhone, iPad, Watch), pointer and keyboard (iPad, Mac). Buttons are reachable by Tab on Mac.
-
-## Widget
-
-| Family | Content |
-|---|---|
-| systemSmall | Cycle ring only. The day and phase are in the ring's center. |
-| systemMedium | Ring on the left. On the right: the next-period line (headline) and the caption `Estimate`. The day and phase are already in the ring. |
-| accessoryRectangular | `Day N · Phase` on the first line and a linear progress bar with the next-period line below. Lock Screen styles render monochrome, so the accent is not used there. |
-| Empty | `No period logged` and `Open the app to start`. |
-
-The next-period wording is the same as on the main screen, so the widget and the app never disagree.
-
-Refresh: a timeline entry at each local midnight. No live updates on logging; the widget refreshes at the next timeline reload.
-
-## Data and sharing
-
-- File: `period-log.json`, a `PeriodLog` (sorted period start days).
-- iPhone, iPad, Mac: App Group container `group.devplaceholder.period-tracker` (the widget reads the same file). Mac falls back to Application Support when the container is unavailable.
-- Watch: its own Application Support file. **Open:** the Watch does not see iPhone data in v1. Sync is planned (WatchConnectivity or CloudKit). Engineer to choose.
-
-## Cycle math (estimates)
-
-- Default cycle length: 28 days. Average of up to the last 6 intervals between logged starts, rounded, clamped 21–45.
-- Period length: 5 days (days 1–5 are `Period`).
+- Default cycle 28 days; average of up to the last 6 intervals, clamped 21–45.
+- Period length 5 days (days 1–5 are `Period`).
 - Ovulation: cycle length − 14. Fertile window: ovulation − 5 through ovulation + 1.
-- Phases: `Period` (days 1–5), `Follicular` (before the fertile window), `Fertile window`, `Luteal` (after the fertile window).
 
-**Open:** the period length is fixed at 5 and not editable in v1.
+## Data and sharing (unchanged)
 
-## Accessibility and localization
-
-- Dynamic Type supported by system fonts; text wraps.
-- Buttons have text labels; no icon-only controls. The drop symbol in the empty hero is decorative and hidden from accessibility.
-- Strings are in code (English only). **Open:** localization is not in v1.
+- File `period-log.json`, App Group `group.devplaceholder.period-tracker` on iPhone, iPad, and Mac.
+- Watch keeps its own file. Sync is not in v2.
 
 ## Acceptance criteria
 
-1. Logging today creates exactly one start for that day, persists it, and updates the ring and `Day 1`.
-2. Undo removes the most recent start and persists the change.
-3. A missing data file shows the empty state; a corrupt file shows the error and an empty state.
-4. Next-period text covers today, future, and late cases, identically in the app and the widget.
-5. Widget shows the same day, phase, and progress as the app for the same file.
-6. Ring progress is 0 on day 1, increases each day, and stays within 0…1.
+1. Weather mapping matches the table for every phase at 05:59, 06:00, 17:59, and 18:00 (unit tests).
+2. Logging today sets the scene to the period weather; undo reverts it; the button and undo states match the rules above.
+3. Nothing scrolls on any platform (Watch pages are vertical pages, each page fits its screen).
+4. No data shows `No data`, no numeral, and the empty message.
+5. Next-period wording is the same as the widget and the app.
 
-Tests that cover these: `PeriodCore` package tests (`PeriodLogTests`, `CycleCalculatorTests`, `PeriodLogRepositoryTests`, `PeriodTrackerModelTests`, `CyclePresentationTests`). UI verification on each platform is manual until Xcode MCP is connected (see README).
+## Open items (engineer)
 
-## Open items
-
-1. Confirm or replace the phase accent colors.
-2. Beaver on the Watch screen: lottie-ios has no watchOS slice. A Watch mascot would need a different animation approach (for example, a still image).
-3. Watch complication in v1 (question carried over from session 1).
-4. Undo confirmation.
-5. Shorter Watch disclaimer.
-6. **Watch fit (blocking for Watch):** at 41 mm (about 146 × 181 pt of content), the headline, two buttons, and the disclaimer leave almost no height for the ring. Options: (a) shorter button titles, side by side on one row; (b) a shorter Watch disclaimer; (c) drop the disclaimer on Watch; (d) accept a smaller ring on Watch. Engineer to choose.
+1. Confirm the Forecast concept and the fixed 06:00/18:00 boundary.
+2. Confirm the palette and text choices in the design specs (designers chose them).
+3. Lightning and rain are built for the main screen only; the widget is unchanged.
+4. Mac: confirm the Mac-only features in the Mac spec (keyboard, menu command).
+5. Watch fit at 41 mm: the Watch spec's page layout must be checked on device.

@@ -64,29 +64,6 @@ public struct CycleRing: View {
     }
 }
 
-/// The ring's empty state: a dashed circle with a drop symbol, sized like the ring.
-public struct EmptyCycleRing: View {
-    private let lineWidth: CGFloat
-
-    public init(lineWidth: CGFloat = 16) {
-        self.lineWidth = lineWidth
-    }
-
-    public var body: some View {
-        SquareContainer { side in
-            ZStack {
-                Circle()
-                    .stroke(Color.secondary.opacity(0.4), style: StrokeStyle(lineWidth: 4, dash: [8, 8]))
-                Image(systemName: "drop.fill")
-                    .font(.system(size: max(18, side * 0.28)))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(lineWidth / 2)
-        }
-    }
-}
-
 /// Gives its content the largest square that fits the proposed space, centered.
 /// The content receives that side length, so it can size its strokes and text from it.
 struct SquareContainer<Content: View>: View {

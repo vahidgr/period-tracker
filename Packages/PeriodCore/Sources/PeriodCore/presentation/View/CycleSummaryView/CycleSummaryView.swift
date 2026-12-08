@@ -1,33 +1,156 @@
 import SwiftUI
 
-/// The single screen shared by the iOS, macOS, and watchOS apps.
-/// Nothing scrolls: the hero (beaver and ring) takes the height the text and buttons leave, and is sized to fit.
+/// The single screen shared by the iOS, iPadOS, macOS, and watchOS apps.
+/// The screen is the weather: a full-bleed scene chosen from the cycle and the device clock, with the cycle day as the hero.
+/// Nothing scrolls. On Apple Watch the weather is page one and the two actions are page two.
 public struct CycleSummaryView: View {
     private let model: PeriodTrackerModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: PeriodTrackerModel) {
         self.model = model
     }
 
-    private var accent: Color {
-        guard let status = model.status else { return .secondary }
-        return CyclePresentation.accent(for: status.phase).color
+    public var body: some View {
+        TimelineView(.everyMinute) { context in
+            let hour = Calendar.current.component(.hour, from: context.date)
+            let condition = WeatherCondition.make(for: model.status, hour: hour)
+            let isNight = WeatherCondition.isNight(hour: hour)
+            ZStack {
+                ForecastSky(condition: condition, isNight: isNight)
+                screen(condition: condition, isNight: isNight)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .foregroundStyle(.white)
     }
 
-    /// Gap between the stacked items. Smaller on Apple Watch, where the screen is small.
-    private var stackSpacing: CGFloat {
+    @ViewBuilder
+    private func screen(condition: WeatherCondition, isNight: Bool) -> some View {
+        let palette = condition.palette(isNight: isNight)
         #if os(watchOS)
-        8
+        TabView {
+            VStack(spacing: 6) {
+                Spacer(minLength: 0)
+                hero(condition: condition, palette: palette)
+                footer
+            }
+            .padding(8)
+            VStack(spacing: 8) {
+                actions(palette: palette)
+            }
+            .padding(8)
+        }
+        .tabViewStyle(.verticalPage)
         #else
-        16
+        VStack(spacing: 18) {
+            Spacer(minLength: 0)
+            hero(condition: condition, palette: palette)
+            actions(palette: palette)
+            footer
+        }
+        .padding(20)
+        .frame(maxWidth: 420)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         #endif
     }
 
-    private var contentPadding: CGFloat {
+    /// Weather symbol, cycle day, phase, and the next-period line.
+    private func hero(condition: WeatherCondition, palette: ForecastPalette) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: condition.symbolName)
+                .font(.system(size: glyphSize, weight: .regular))
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(palette.glyph, .white.opacity(0.9))
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.pulse, options: .repeating.speed(0.5), isActive: condition == .sunny && !reduceMotion)
+                .accessibilityHidden(true)
+
+            if let status = model.status {
+                Text("DAY")
+                    .font(.subheadline.weight(.semibold))
+                    .tracking(1.5)
+                    .foregroundStyle(.white.opacity(0.85))
+                Text("\(status.cycleDay)")
+                    .font(.system(size: numeralSize, weight: .thin, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(status.cycleDay)))
+                Text("\(status.phase.title) · \(condition.title)")
+                    .font(.headline)
+                Text(CyclePresentation.nextPeriodText(daysUntilNextPeriod: status.daysUntilNextPeriod))
+                    .font(.title3.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            } else {
+                Text("No period logged yet")
+                    .font(.title3.bold())
+                Text("Tap below on the first day of your period.")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .animation(.smooth, value: condition)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func actions(palette: ForecastPalette) -> some View {
+        VStack(spacing: 10) {
+            Button(model.isLoggedToday ? "Logged today" : "Period started today") {
+                model.logPeriodStartToday()
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(palette.tint)
+            .foregroundStyle(palette.label)
+            .controlSize(controlSize)
+            .logShortcut()
+            .disabled(model.isLoggedToday)
+            .frame(maxWidth: 320)
+
+            Button("Undo last entry") {
+                model.undoLastStart()
+            }
+            .buttonStyle(.bordered)
+            .tint(.white)
+            .controlSize(controlSize)
+            .undoShortcut()
+            .disabled(!model.canUndo)
+
+            if let error = model.errorMessage {
+                Text(error)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color(hex: 0xB3261E), in: .capsule)
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    private var footer: some View {
+        Text("Estimates only. Not for contraception or medical decisions.")
+            .font(.caption2)
+            .foregroundStyle(.white.opacity(0.7))
+            .multilineTextAlignment(.center)
+    }
+
+    private var glyphSize: CGFloat {
         #if os(watchOS)
-        8
+        48
         #else
-        16
+        72
+        #endif
+    }
+
+    private var numeralSize: CGFloat {
+        #if os(watchOS)
+        56
+        #else
+        96
         #endif
     }
 
@@ -38,129 +161,24 @@ public struct CycleSummaryView: View {
         .large
         #endif
     }
+}
 
-    /// The beaver is drawn on iPhone, iPad, and Mac. Apple Watch has no Lottie slice, so it shows the ring alone.
-    private var mascotAvailable: Bool {
+private extension View {
+    /// Return logs today. Keyboard shortcuts exist on iOS, iPadOS and macOS only.
+    @ViewBuilder func logShortcut() -> some View {
         #if os(watchOS)
-        false
+        self
         #else
-        true
+        keyboardShortcut(.defaultAction)
         #endif
     }
 
-    public var body: some View {
-        VStack(spacing: stackSpacing) {
-            hero
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            message
-
-            Button(model.isLoggedToday ? "Logged today" : "Period started today") {
-                model.logPeriodStartToday()
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(accent)
-            .controlSize(controlSize)
-            .disabled(model.isLoggedToday)
-            .frame(maxWidth: 320)
-
-            Button("Undo last entry") {
-                model.undoLastStart()
-            }
-            .buttonStyle(.bordered)
-            .controlSize(controlSize)
-            .disabled(!model.canUndo)
-
-            if let error = model.errorMessage {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .multilineTextAlignment(.center)
-            }
-
-            Text("Estimates only. Not for contraception or medical decisions.")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(contentPadding)
-        .frame(maxWidth: 420)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(alignment: .top) {
-            LinearGradient(
-                colors: [accent.opacity(0.12), .clear],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 420)
-            .ignoresSafeArea()
-        }
-        .animation(.smooth, value: model.status?.cycleDay)
-    }
-
-    /// Fills the space left by the text and buttons. The layout rule picks the beaver and ring sizes from that space.
-    private var hero: some View {
-        GeometryReader { proxy in
-            let layout = CycleLayout.make(
-                in: proxy.size,
-                spacing: stackSpacing,
-                mascotAvailable: mascotAvailable
-            )
-            VStack(spacing: stackSpacing) {
-                if layout.showsMascot {
-                    mascot(side: layout.mascotSide)
-                }
-                ring
-                    .frame(width: layout.ringSide, height: layout.ringSide)
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-    }
-
-    @ViewBuilder
-    private var ring: some View {
-        if let status = model.status {
-            CycleRing(status: status)
-        } else {
-            EmptyCycleRing()
-        }
-    }
-
-    @ViewBuilder
-    private var message: some View {
-        if let status = model.status {
-            Text(CyclePresentation.nextPeriodText(daysUntilNextPeriod: status.daysUntilNextPeriod))
-                .font(.headline)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-        } else {
-            VStack(spacing: 4) {
-                Text("No period logged yet")
-                    .font(.title3.bold())
-                Text("Tap below on the first day of your period.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-    }
-
-    /// The beaver above the ring. Re-reads the clock every minute so the scene follows the time of day.
-    @ViewBuilder
-    private func mascot(side: CGFloat) -> some View {
-        #if !os(watchOS)
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            BeaverView(
-                scene: BeaverScene.make(
-                    for: model.status,
-                    hour: Calendar.current.component(.hour, from: context.date)
-                )
-            )
-        }
-        .frame(width: side, height: side)
+    /// Command-Z undoes the last entry. Keyboard shortcuts exist on iOS, iPadOS and macOS only.
+    @ViewBuilder func undoShortcut() -> some View {
+        #if os(watchOS)
+        self
+        #else
+        keyboardShortcut("z", modifiers: .command)
         #endif
     }
 }
