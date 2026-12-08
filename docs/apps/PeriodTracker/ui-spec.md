@@ -86,6 +86,17 @@ On Watch, items 1–4 and 6–8 minus the buttons are on page 1; the buttons are
 4. No data shows `No data`, no numeral, and the empty message.
 5. Next-period wording is the same as the widget and the app.
 
+## Development toolbar (DEBUG builds only)
+
+`DevSceneToolbar` (PeriodCore) adds a toolbar to iPhone, iPad, and Mac DEBUG builds to preview every state without changing the saved log:
+
+- Time: Live, Day (12:00), Night (23:00).
+- Cycle: Live, Period, No period, Late, No data.
+- State: Normal, Logged today, Save error, Load error.
+- Reset returns to live values.
+
+Overrides apply only to the screen. Release builds do not include this code. Apple Watch has no toolbar in this version.
+
 ## Open items (engineer)
 
 1. Confirm the Forecast concept and the fixed 06:00/18:00 boundary.

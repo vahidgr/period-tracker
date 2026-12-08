@@ -6,6 +6,9 @@ import SwiftUI
 public struct CycleSummaryView: View {
     private let model: PeriodTrackerModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if DEBUG
+    @State private var dev = DevSceneOverride()
+    #endif
 
     public init(model: PeriodTrackerModel) {
         self.model = model
@@ -13,8 +16,8 @@ public struct CycleSummaryView: View {
 
     public var body: some View {
         TimelineView(.everyMinute) { context in
-            let hour = Calendar.current.component(.hour, from: context.date)
-            let condition = WeatherCondition.make(for: model.status, hour: hour)
+            let hour = sceneHour(for: context.date)
+            let condition = WeatherCondition.make(for: status, hour: hour)
             let isNight = WeatherCondition.isNight(hour: hour)
             ZStack {
                 ForecastSky(condition: condition, isNight: isNight)
@@ -23,6 +26,43 @@ public struct CycleSummaryView: View {
         }
         .preferredColorScheme(.dark)
         .foregroundStyle(.white)
+        #if DEBUG && !os(watchOS)
+        .toolbar { DevSceneToolbarContent(override: $dev) }
+        #endif
+    }
+
+    /// Cycle status shown on screen. In DEBUG builds the dev toolbar may replace it.
+    private var status: CycleStatus? {
+        #if DEBUG
+        dev.status(live: model.status, now: .now, calendar: .current)
+        #else
+        model.status
+        #endif
+    }
+
+    private var isLoggedToday: Bool {
+        #if DEBUG
+        dev.isLoggedToday(live: model.isLoggedToday)
+        #else
+        model.isLoggedToday
+        #endif
+    }
+
+    private var errorMessage: String? {
+        #if DEBUG
+        dev.errorMessage(live: model.errorMessage)
+        #else
+        model.errorMessage
+        #endif
+    }
+
+    private func sceneHour(for date: Date) -> Int {
+        let live = Calendar.current.component(.hour, from: date)
+        #if DEBUG
+        return dev.hour(live: live)
+        #else
+        return live
+        #endif
     }
 
     @ViewBuilder
@@ -66,7 +106,7 @@ public struct CycleSummaryView: View {
                 .symbolEffect(.pulse, options: .repeating.speed(0.5), isActive: condition == .sunny && !reduceMotion)
                 .accessibilityHidden(true)
 
-            if let status = model.status {
+            if let status {
                 Text("DAY")
                     .font(.subheadline.weight(.semibold))
                     .tracking(1.5)
@@ -99,7 +139,7 @@ public struct CycleSummaryView: View {
 
     private func actions(palette: ForecastPalette) -> some View {
         VStack(spacing: 10) {
-            Button(model.isLoggedToday ? "Logged today" : "Period started today") {
+            Button(isLoggedToday ? "Logged today" : "Period started today") {
                 model.logPeriodStartToday()
             }
             .buttonStyle(.borderedProminent)
@@ -107,7 +147,7 @@ public struct CycleSummaryView: View {
             .foregroundStyle(palette.label)
             .controlSize(controlSize)
             .logShortcut()
-            .disabled(model.isLoggedToday)
+            .disabled(isLoggedToday)
             .frame(maxWidth: 320)
 
             Button("Undo last entry") {
@@ -119,7 +159,7 @@ public struct CycleSummaryView: View {
             .undoShortcut()
             .disabled(!model.canUndo)
 
-            if let error = model.errorMessage {
+            if let error = errorMessage {
                 Text(error)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.white)
