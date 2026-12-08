@@ -17,7 +17,7 @@ from lottie.objects.layers import ShapeLayer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SVG_DIR = os.path.join(HERE, "svg")
-JSON_DIR = os.path.join(HERE, "..", "..", "period-tracker", "Animations", "Beaver")
+JSON_DIR = os.path.join(HERE, "..", "..", "Packages", "PeriodCore", "Sources", "PeriodCore", "Resources", "Beaver")
 FPS = 30
 
 FUR = "#8B5A2B"

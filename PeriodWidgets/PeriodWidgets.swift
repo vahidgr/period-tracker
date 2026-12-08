@@ -39,20 +39,36 @@ nonisolated struct PeriodProvider: TimelineProvider {
 
 struct PeriodWidgetView: View {
     let entry: PeriodEntry
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
         if let status = entry.status {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Day \(status.cycleDay)")
-                    .font(.title2.bold())
-                Text(status.phase.title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                Text(daysText(status.daysUntilNextPeriod))
-                    .font(.caption2)
+            switch family {
+            case .systemMedium:
+                HStack(spacing: 16) {
+                    CycleRing(status: status, lineWidth: 12)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(CyclePresentation.nextPeriodText(daysUntilNextPeriod: status.daysUntilNextPeriod))
+                            .font(.headline)
+                        Text("Estimate")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            #if !os(macOS)
+            case .accessoryRectangular:
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Day \(status.cycleDay) · \(status.phase.title)")
+                        .font(.headline)
+                    ProgressView(value: CyclePresentation.cycleProgress(for: status))
+                    Text(CyclePresentation.nextPeriodText(daysUntilNextPeriod: status.daysUntilNextPeriod))
+                        .font(.caption2)
+                }
+            #endif
+            default:
+                CycleRing(status: status, lineWidth: 10)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             VStack(alignment: .leading) {
                 Text("No period logged")
@@ -61,14 +77,6 @@ struct PeriodWidgetView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-        }
-    }
-
-    private func daysText(_ days: Int) -> String {
-        switch days {
-        case ..<0: "\(-days) days late"
-        case 0: "Period expected today"
-        default: "Next period in \(days) days"
         }
     }
 }
@@ -82,8 +90,17 @@ struct PeriodWidget: Widget {
                 .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName("Cycle")
-        .description("Your current cycle day and the next expected period.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+        .description("Your cycle day, phase, and the next expected period.")
+        .supportedFamilies(Self.supportedFamilies)
+    }
+
+    /// Lock Screen (accessory) families exist on iPhone and iPad only, not on Mac.
+    private static var supportedFamilies: [WidgetFamily] {
+        #if os(macOS)
+        [.systemSmall, .systemMedium]
+        #else
+        [.systemSmall, .systemMedium, .accessoryRectangular]
+        #endif
     }
 }
 

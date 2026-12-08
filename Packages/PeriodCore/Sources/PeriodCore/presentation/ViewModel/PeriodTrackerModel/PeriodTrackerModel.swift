@@ -11,18 +11,22 @@ public final class PeriodTrackerModel {
     private let repository: PeriodLogRepository
     private let now: @Sendable () -> Date
     private let calendar: Calendar
+    private let observability: any ObservabilityService
 
     public init(
         repository: PeriodLogRepository,
         calendar: Calendar = .current,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        observability: any ObservabilityService = OSLogObservabilityService(category: "viewModel")
     ) {
         self.repository = repository
         self.calendar = calendar
         self.now = now
+        self.observability = observability
         do {
             self.log = try repository.load()
         } catch {
+            observability.logError(event: "viewModel.load.failed", message: error.localizedDescription)
             self.log = PeriodLog()
             self.errorMessage = "Could not read saved data."
         }
@@ -56,6 +60,7 @@ public final class PeriodTrackerModel {
             try repository.save(log)
             errorMessage = nil
         } catch {
+            observability.logError(event: "viewModel.save.failed", message: error.localizedDescription)
             errorMessage = "Could not save. Try again."
         }
     }
