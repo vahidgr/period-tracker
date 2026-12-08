@@ -7,9 +7,14 @@ public struct PeriodLogRepository: Sendable {
     public static let appGroupID = "group.devplaceholder.period-tracker"
 
     public let fileURL: URL
+    private let observability: any ObservabilityService
 
-    public init(fileURL: URL) {
+    public init(
+        fileURL: URL,
+        observability: any ObservabilityService = OSLogObservabilityService(category: "storage")
+    ) {
         self.fileURL = fileURL
+        self.observability = observability
     }
 
     /// Returns the App Group container file when available, otherwise a file in Application Support.
@@ -31,16 +36,26 @@ public struct PeriodLogRepository: Sendable {
     /// Returns an empty log when no file exists yet.
     public func load() throws -> PeriodLog {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return PeriodLog() }
-        let data = try Data(contentsOf: fileURL)
-        return try JSONDecoder().decode(PeriodLog.self, from: data)
+        do {
+            let data = try Data(contentsOf: fileURL)
+            return try JSONDecoder().decode(PeriodLog.self, from: data)
+        } catch {
+            observability.logError(event: "repository.load.failed", message: error.localizedDescription)
+            throw error
+        }
     }
 
     public func save(_ log: PeriodLog) throws {
-        let data = try JSONEncoder().encode(log)
-        try FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        try data.write(to: fileURL, options: .atomic)
+        do {
+            let data = try JSONEncoder().encode(log)
+            try FileManager.default.createDirectory(
+                at: fileURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try data.write(to: fileURL, options: .atomic)
+        } catch {
+            observability.logError(event: "repository.save.failed", message: error.localizedDescription)
+            throw error
+        }
     }
 }

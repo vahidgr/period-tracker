@@ -63,4 +63,45 @@ import Testing
         #expect(model.errorMessage != nil)
         #expect(model.log.starts.isEmpty)
     }
+
+    @Test func missingFileLogsNothing() {
+        let observability = RecordingObservabilityService()
+        let repository = temporaryRepository()
+        _ = PeriodTrackerModel(repository: repository, calendar: calendar, now: { self.day(3) }, observability: observability)
+        #expect(observability.events.isEmpty)
+    }
+
+    @Test func successfulLogAndUndoLogNothing() {
+        let observability = RecordingObservabilityService()
+        let repository = temporaryRepository()
+        let model = PeriodTrackerModel(repository: repository, calendar: calendar, now: { self.day(5) }, observability: observability)
+        model.logPeriodStartToday()
+        model.undoLastStart()
+        #expect(observability.events.isEmpty)
+    }
+
+    @Test func corruptFileLogsLoadFailure() throws {
+        let observability = RecordingObservabilityService()
+        let repository = temporaryRepository()
+        try FileManager.default.createDirectory(at: repository.fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("broken".utf8).write(to: repository.fileURL)
+        _ = PeriodTrackerModel(repository: repository, calendar: calendar, now: { self.day(3) }, observability: observability)
+        #expect(observability.events.contains("viewModel.load.failed"))
+    }
+
+    @Test func failedSaveLogsSaveFailure() throws {
+        let observability = RecordingObservabilityService()
+        // A regular file where the parent directory should be makes the save fail; the load still succeeds.
+        let blocker = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent("blocker")
+        try FileManager.default.createDirectory(at: blocker.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("blocker".utf8).write(to: blocker)
+        let repository = PeriodLogRepository(fileURL: blocker.appendingPathComponent("period-log.json"))
+        let model = PeriodTrackerModel(repository: repository, calendar: calendar, now: { self.day(5) }, observability: observability)
+        model.logPeriodStartToday()
+        #expect(model.errorMessage != nil)
+        #expect(observability.events.contains("viewModel.save.failed"))
+        try? FileManager.default.removeItem(at: blocker.deletingLastPathComponent())
+    }
 }
