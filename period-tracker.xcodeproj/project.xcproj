@@ -14,12 +14,6 @@
     {
       "kind": "local",
       "path": "Packages/PeriodCore",
-    }, {
-      "kind": "remote",
-      "repository": "https://github.com/airbnb/lottie-spm.git",
-      "version": {
-        "up-to-next-major-version": "4.6.1",
-      },
     },
   ],
   "files": [
@@ -47,10 +41,6 @@
         {
           "product-name": "PeriodCore",
           "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "lottie-spm",
-          "product-name": "Lottie",
-          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {
@@ -74,7 +64,7 @@
         "LD_RUNPATH_SEARCH_PATHS": "@executable_path/Frameworks",
         "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "@executable_path/../Frameworks",
         "MARKETING_VERSION": "1.0",
-        "PRODUCT_BUNDLE_IDENTIFIER": "devplaceholder.$(PROJECT_UNIQUE_VALUE:identifier).$(PRODUCT_NAME:rfc1034identifier)",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.vahidghanbarpour.periodtracker",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "REGISTER_APP_GROUPS": "YES",
         "SDKROOT": "auto",
