@@ -101,7 +101,7 @@ Before implementation, compare the target project with this architecture. If its
 
 - Uses the project's UI framework (see [tech stack](tech-stack.md)) and contains no logic.
 - Depends on `ViewModel` and uses `UIModel` to populate views.
-- Custom view definitions are not allowed. All components come from `DesignSystem`.
+- Custom view definitions are not allowed across features. Feature-owned views live in the feature module; shared components come from `DesignSystem` once it exists.
 - Hardcoded strings are not allowed. All text comes from `Localization`.
 
 ### UIModel
@@ -216,7 +216,16 @@ Before implementation, compare the target project with this architecture. If its
 - Logs misbehavior and unexpected code paths locally for developers, only in `DEBUG` configuration.
 - Also handles remote logs if the engineer chooses a technology for them.
 
+## Feature modules and DesignSystem (engineer-approved amendment)
+
+- Each feature gets its own module (a Swift package). All UI related to a feature stays inside that feature's module.
+- A component or token moves to the DesignSystem module only when two or more features use it. Until then it stays in the feature that uses it.
+- If no component or token is reused across features, the project has no DesignSystem module. Do not create an empty or placeholder one.
+- A single-feature app therefore has one feature module and no DesignSystem module. The rules below apply only once a DesignSystem module exists.
+
 ## DesignSystem
+
+Applies only when a shared DesignSystem module exists (see the amendment above).
 
 - Contains standardized fonts, sizes, and spacing in a compiler-safe form.
 - Holds every shared component, such as buttons with maximum customization options.
