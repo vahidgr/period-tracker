@@ -13,6 +13,7 @@ Implemented in `WeatherCondition` (PeriodCore), tested.
 | Cycle | Day (06:00–17:59) | Night (18:00–05:59) |
 |---|---|---|
 | Period (`menstrual`) | Rain (`cloud.rain.fill`) | Thunderstorm with lightning (`cloud.bolt.rain.fill`) |
+| Late (expected period start has passed, `daysUntilNextPeriod < 0`; takes precedence over the phase) | Red sky (`sunset.fill`) | Red sky at night (`moon.haze.fill`) |
 | Any other phase | Sunny (`sun.max.fill`) | Clear night, moon (`moon.stars.fill`) |
 | Nothing logged | No data (`cloud.fill`) | No data (`cloud.fill`) |
 
@@ -38,6 +39,7 @@ Different per platform: window and paging, font sizes, glyph and numeral sizes, 
 ## Visual language
 
 - Full-bleed scene (`ForecastSky`): a two-stop vertical gradient per weather, from the design spec palettes. Rain falls in rain and thunderstorm scenes. Thunderstorms flash every 6 to 14 seconds.
+- Red sky (late): a wine-to-ember gradient with a warm horizon glow. The day glow breathes slowly (opacity 0.30 to 0.40 over 8 s); Reduce Motion holds it at 0.35. The night scene is an oxblood-black gradient with a static glow. Palette: day top `#6B1A2E`, bottom `#C2452F`, glyph `#FFD27A`, button `#FFB27A`; night top `#12040A`, bottom `#4A0F1E`, glyph `#FFE0A8`, button `#FF9AA0`; button label `#1A0A0A`. White text is above 4.5:1 on the darkest stop.
 - Text is white (scene forced to dark appearance). The primary button uses the weather's tint with its label colour.
 - Palettes: fixed sRGB values per weather, from the iPhone spec section 4 (the designers chose them; the engineer delegated colour choice).
 
@@ -91,7 +93,7 @@ On Watch, items 1–4 and 6–8 minus the buttons are on page 1; the buttons are
 `DevSceneToolbar` (PeriodCore) adds a toolbar to iPhone, iPad, and Mac DEBUG builds to preview every state without changing the saved log:
 
 - Time: Live, Day (12:00), Night (23:00).
-- Cycle: Live, Period, No period, Late, No data.
+- Cycle: Live, Period, No period, Late (shows the red sky), No data.
 - State: Normal, Logged today, Save error, Load error.
 - Reset returns to live values.
 

@@ -38,6 +38,12 @@ extension WeatherCondition {
         case .thunderstorm:
             ForecastPalette(top: Color(hex: 0x0B0A14), bottom: Color(hex: 0x2A1F3D),
                             glyph: Color(hex: 0xC9C3E0), tint: Color(hex: 0xFFD84D), label: Color(hex: 0x1A1400))
+        case .redSky:
+            ForecastPalette(top: Color(hex: 0x6B1A2E), bottom: Color(hex: 0xC2452F),
+                            glyph: Color(hex: 0xFFD27A), tint: Color(hex: 0xFFB27A), label: Color(hex: 0x1A0A0A))
+        case .redSkyNight:
+            ForecastPalette(top: Color(hex: 0x12040A), bottom: Color(hex: 0x4A0F1E),
+                            glyph: Color(hex: 0xFFE0A8), tint: Color(hex: 0xFF9AA0), label: Color(hex: 0x1A0A0A))
         case .noData:
             isNight
                 ? ForecastPalette(top: Color(hex: 0x15181F), bottom: Color(hex: 0x2B303B),
@@ -60,6 +66,9 @@ struct ForecastSky: View {
         let palette = condition.palette(isNight: isNight)
         ZStack {
             LinearGradient(colors: [palette.top, palette.bottom], startPoint: .top, endPoint: .bottom)
+            if condition == .redSky || condition == .redSkyNight {
+                HorizonGlow(color: Color(hex: condition == .redSky ? 0xFF8A5C : 0xA8283C), breathes: condition == .redSky)
+            }
             if !reduceMotion, condition == .rain || condition == .thunderstorm {
                 RainLayer(heavy: condition == .thunderstorm)
             }
@@ -83,6 +92,26 @@ struct ForecastSky: View {
             try? await Task.sleep(for: .milliseconds(120))
             withAnimation(.easeOut(duration: 0.4)) { flash = 0 }
         }
+    }
+}
+
+/// Warm light pooling at the horizon, as in a sunset. The day glow breathes slowly (opacity 0.30 to 0.40 over 8 s);
+/// Reduce Motion keeps it at 0.35. The night glow is static.
+private struct HorizonGlow: View {
+    let color: Color
+    let breathes: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var strength = 0.30
+
+    var body: some View {
+        RadialGradient(colors: [color, color.opacity(0)], center: .bottom, startRadius: 0, endRadius: 520)
+            .opacity(breathes ? (reduceMotion ? 0.35 : strength) : 0.25)
+            .blendMode(.plusLighter)
+            .allowsHitTesting(false)
+            .onAppear {
+                guard breathes, !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) { strength = 0.40 }
+            }
     }
 }
 
