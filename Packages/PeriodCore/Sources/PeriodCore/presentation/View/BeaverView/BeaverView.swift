@@ -3,7 +3,7 @@ import Lottie
 import SwiftUI
 
 /// The beaver mascot, playing the Lottie animation for a scene.
-/// Decorative: hidden from accessibility. With Reduce Motion on, shows the first frame only.
+/// Fills the square its parent gives it. Decorative: hidden from accessibility. With Reduce Motion on, shows the first frame only.
 public struct BeaverView: View {
     private let scene: BeaverScene
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,7 +27,6 @@ public struct BeaverView: View {
                     .looping()
             }
         }
-        .frame(maxWidth: 160)
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
     }
