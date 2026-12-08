@@ -10,7 +10,7 @@ struct RedSunFade: Equatable, Sendable {
     static let strengthRange: ClosedRange<Double> = 0.22...0.48
     /// Strength held under Reduce Motion: the middle of `strengthRange`.
     static let staticStrength = 0.35
-    /// Largest share of the disc radius the sun sinks behind the horizon, at its dimmest.
+    /// Largest share of the disc radius the sun sinks behind the horizon, at its dimmest. The sun never fully sets.
     static let maximumSink = 0.35
     /// Envelope for a non-finite time: the middle of the cycle, which maps to `staticStrength`.
     private static let staticEnvelope = 0.5

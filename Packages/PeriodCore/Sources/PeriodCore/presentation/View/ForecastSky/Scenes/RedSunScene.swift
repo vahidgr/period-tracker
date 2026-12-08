@@ -3,7 +3,8 @@ import SwiftUI
 /// Red sun scene for late periods: a fading red sun, layered clouds, and sandy wind. It draws transparent,
 /// full-bleed layers over the palette gradient that `ForecastSky` paints underneath.
 ///
-/// The sun fades on a 10 to 16 second cycle and can sink behind the dunes. Clouds drift at three depths and can
+/// The sun fades on a 10 to 16 second cycle and sinks partway behind the dunes at its dimmest, by at most 0.35 of
+/// its radius, so it never fully sets. Clouds drift at three depths and can
 /// pass in front of the sun. Under Reduce Motion the sun holds its static strength, the clouds stay where they are,
 /// and there is no sand.
 struct RedSunScene: View {

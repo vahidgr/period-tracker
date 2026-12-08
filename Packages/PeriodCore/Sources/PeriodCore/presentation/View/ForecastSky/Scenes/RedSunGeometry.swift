@@ -1,7 +1,8 @@
 import Foundation
 
 /// Layout of the red sun scene in points. The horizon is the crest of the dunes. The sun sits on it and sinks
-/// behind it as it fades. Pure, so the composition can be checked for any canvas size, including empty ones.
+/// partway behind it as it fades, by at most 0.35 of its radius, so it never fully sets. Pure, so the composition
+/// can be checked for any canvas size, including empty ones.
 struct RedSunGeometry: Equatable, Sendable {
     /// Dune crest as a share of the height, from the top.
     static let horizonShare = 0.82
