@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+<rect width="400" height="400" fill="#BFE9FF"/>
+<g id="sun">
+  <circle cx="320" cy="80" r="50" fill="#FFF3C4" opacity="0.6"/>
+  <circle cx="320" cy="80" r="36" fill="#FFC93C"/>
+</g>
+<g id="cloud">
+  <circle cx="70" cy="90" r="22" fill="#FFFFFF"/>
+  <circle cx="95" cy="80" r="28" fill="#FFFFFF"/>
+  <circle cx="120" cy="92" r="20" fill="#FFFFFF"/>
+</g><ellipse cx="200" cy="420" rx="300" ry="90" fill="#9BD98A"/>
+
+<g id="beaver">
+  <g id="tail"><ellipse cx="110" cy="330" rx="50" ry="22" fill="#4A3020"/></g>
+  <g id="body">
+    <ellipse cx="200" cy="270" rx="95" ry="80" fill="#8B5A2B"/>
+    <ellipse cx="200" cy="285" rx="62" ry="52" fill="#E8C9A0"/>
+  </g>
+  <g id="feet">
+    <ellipse cx="160" cy="352" rx="28" ry="13" fill="#6B4420"/>
+    <ellipse cx="240" cy="352" rx="28" ry="13" fill="#6B4420"/>
+  </g>
+  <g id="armL"><ellipse cx="118" cy="265" rx="20" ry="42" fill="#7A4D24"/></g>
+  <g id="armR">
+    <ellipse cx="282" cy="265" rx="20" ry="42" fill="#7A4D24"/>
+    </g>
+  <g id="head">
+    <circle cx="138" cy="95" r="20" fill="#6B4420"/>
+    <circle cx="262" cy="95" r="20" fill="#6B4420"/>
+    <circle cx="200" cy="160" r="78" fill="#8B5A2B"/>
+    <ellipse cx="200" cy="195" rx="44" ry="34" fill="#E8C9A0"/>
+    <ellipse cx="200" cy="180" rx="13" ry="9" fill="#2B1A10"/>
+    <circle cx="145" cy="180" r="13" fill="#E8957F" opacity="0.7"/>
+    <circle cx="255" cy="180" r="13" fill="#E8957F" opacity="0.7"/>
+    <g id="eyeL">
+      <circle cx="172" cy="148" r="10" fill="#2B1A10"/>
+      <circle cx="175" cy="144" r="3" fill="#FFFFFF"/>
+    </g>
+    <g id="eyeR">
+      <circle cx="228" cy="148" r="10" fill="#2B1A10"/>
+      <circle cx="231" cy="144" r="3" fill="#FFFFFF"/>
+    </g>
+    <rect id="teeth" x="194" y="210" width="12" height="18" rx="3" fill="#FFFFFF" stroke="#D8CBB0" stroke-width="1.5"/>
+  </g>
+</g>
+
+</svg>

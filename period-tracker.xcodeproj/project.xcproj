@@ -10,6 +10,18 @@
       "Base",
     ],
   },
+  "packages": [
+    {
+      "kind": "local",
+      "path": "Packages/PeriodCore",
+    }, {
+      "kind": "remote",
+      "repository": "https://github.com/airbnb/lottie-spm.git",
+      "version": {
+        "up-to-next-major-version": "4.6.1",
+      },
+    },
+  ],
   "files": [
     { "kind": "folder", "path": "period-tracker", "target-membership": [ "period-tracker" ] },
     {
@@ -30,6 +42,16 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "PeriodCore",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "lottie-spm",
+          "product-name": "Lottie",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
