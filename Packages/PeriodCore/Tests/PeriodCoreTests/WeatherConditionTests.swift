@@ -46,6 +46,44 @@ import Testing
         #expect(WeatherCondition.make(for: status(.menstrual), hour: 5) == .thunderstorm)
     }
 
+    func late(_ phase: CyclePhase, days: Int = -3) -> CycleStatus {
+        CycleStatus(
+            cycleDay: 30,
+            phase: phase,
+            cycleLength: 28,
+            nextPeriodStart: Date(timeIntervalSince1970: 0),
+            daysUntilNextPeriod: days
+        )
+    }
+
+    @Test func lateDayIsRedSky() {
+        #expect(WeatherCondition.make(for: late(.luteal), hour: 12) == .redSky)
+        #expect(WeatherCondition.make(for: late(.luteal), hour: 6) == .redSky)
+        #expect(WeatherCondition.make(for: late(.luteal, days: -1), hour: 17) == .redSky)
+    }
+
+    @Test func lateNightIsRedSkyAtNight() {
+        #expect(WeatherCondition.make(for: late(.luteal), hour: 18) == .redSkyNight)
+        #expect(WeatherCondition.make(for: late(.luteal), hour: 2) == .redSkyNight)
+    }
+
+    @Test func lateTakesPrecedenceOverThePhase() {
+        #expect(WeatherCondition.make(for: late(.follicular), hour: 9) == .redSky)
+        #expect(WeatherCondition.make(for: late(.fertile), hour: 22) == .redSkyNight)
+    }
+
+    @Test func expectedTodayIsNotLate() {
+        #expect(WeatherCondition.make(for: late(.luteal, days: 0), hour: 12) == .sunny)
+        #expect(WeatherCondition.make(for: late(.luteal, days: 0), hour: 22) == .clearNight)
+    }
+
+    @Test func redSkyTitlesAndSymbolsDistinguishDayAndNight() {
+        #expect(WeatherCondition.redSky.title == "Red sky")
+        #expect(WeatherCondition.redSkyNight.title == "Red sky at night")
+        #expect(WeatherCondition.redSky.symbolName == "sunset.fill")
+        #expect(WeatherCondition.redSkyNight.symbolName == "moon.haze.fill")
+    }
+
     @Test func noLoggedDataIsNoDataAtAnyHour() {
         for hour in 0..<24 {
             #expect(WeatherCondition.make(for: nil, hour: hour) == .noData)

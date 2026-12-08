@@ -42,7 +42,8 @@ Fixed RGB. Identical in light and dark appearance (the scene ignores the system 
 | Period night | `cloud.bolt.rain.fill` | `#0B0A14` to `#2A1F3D` | cloud `#C9C3E0`, bolt `#FFD84D` | rain, heavy (about 120 streaks) | yes, every 6 to 14 s | Thunderstorm | `#FFD84D` / `#1A1400` |
 | No data | `cloud.fill` | day `#3B4250` to `#5A6272`; night `#15181F` to `#2B303B` | cloud `#C9CED8` | none | no | No data | `#C9CED8` / `#111318` |
 
-- Period = `CycleStatus.phase == .menstrual`. Late keeps the weather of its phase (no alarm styling, as in v1).
+- Period = `CycleStatus.phase == .menstrual`.
+- Late (`daysUntilNextPeriod < 0`) shows a red sky, which replaces the original "keep the phase weather" rule. Governed by `ui-spec.md`: day `Red sky`, night `Red sky at night`.
 - Logged today: the weather of the resulting state (a period day becomes Rain straight after logging).
 - Condition word shown on screen is the phase name (not the weather word); the weather word is for VoiceOver only.
 
