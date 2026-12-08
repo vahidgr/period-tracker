@@ -1,17 +1,18 @@
+import PeriodCore
 import SwiftUI
-import Playgrounds
 
 struct ContentView: View {
+    @State private var model = PeriodTrackerModel(
+        repository: PeriodLogRepository(
+            fileURL: PeriodLogRepository.defaultFileURL(appGroupID: PeriodLogRepository.appGroupID)
+        )
+    )
+
     var body: some View {
-        Text("Hello, world!")
-            .padding()
+        CycleSummaryView(model: model)
     }
 }
 
 #Preview {
     ContentView()
-}
-
-#Playground {
-    _ = 1 + 2
 }
