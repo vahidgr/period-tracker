@@ -38,7 +38,12 @@ Different per platform: window and paging, font sizes, glyph and numeral sizes, 
 
 ## Visual language
 
-- Full-bleed scene (`ForecastSky`): a two-stop vertical gradient per weather, from the design spec palettes. Rain falls in rain and thunderstorm scenes. Thunderstorms flash every 6 to 14 seconds.
+- Full-bleed scene (`ForecastSky`): the two-stop vertical gradient per weather (design spec palettes), with one scene layer on top in `ForecastSky/Scenes/`:
+  - Sunny: a sun with bloom, god rays and lens ghosts, and reflective glints that sweep across the glass in bursts. The centre text band is capped in brightness so white text keeps contrast.
+  - Rain (period day): falling drops with depth parallax. Drops that land on the glass become beads, which slide and leave fading water marks. Drops that reach the bottom edge splash: an impact crown, spray on ballistic arcs under gravity, and a short ripple.
+  - Thunderstorm (period night): layered storm clouds lit from inside, heavy rain, and forked lightning. A strike has 1 to 4 return strokes, a cloud-lighting flash and an afterglow. Strikes come every 6 to 14 seconds.
+  - Red sun (late, day and night): a red sun that fades in and out over the horizon, clouds backlit by the sun, and sand carried in gusts. At night the sun is a dimmer ember disc.
+  - Clear night and no data: gradient only.
 - Red sky (late): a wine-to-ember gradient with a warm horizon glow. The day glow breathes slowly (opacity 0.30 to 0.40 over 8 s); Reduce Motion holds it at 0.35. The night scene is an oxblood-black gradient with a static glow. Palette: day top `#6B1A2E`, bottom `#C2452F`, glyph `#FFD27A`, button `#FFB27A`; night top `#12040A`, bottom `#4A0F1E`, glyph `#FFE0A8`, button `#FF9AA0`; button label `#1A0A0A`. White text is above 4.5:1 on the darkest stop.
 - Text is white (scene forced to dark appearance). The primary button uses the weather's tint with its label colour.
 - Palettes: fixed sRGB values per weather, from the iPhone spec section 4 (the designers chose them; the engineer delegated colour choice).
@@ -58,10 +63,10 @@ On Watch, items 1–4 and 6–8 minus the buttons are on page 1; the buttons are
 
 ## Motion
 
-- Ambient: rain (60 streaks, 120 on storms) at 30 fps; lightning on storms only.
+- Ambient: rain (60 streaks, 120 on storms) at 30 fps, with splashes and beads; lightning on storms only; sand gusts and the sun fade in the red-sun scene; glint sweeps in the sunny scene.
 - Sunny glyph pulses slowly.
 - The numeral and glyph use content transitions on change.
-- Reduce Motion: no rain, no lightning, no pulse. The static scene and all text remain.
+- Reduce Motion: no rain, no lightning, no sand, no glint sweeps, no fade cycle. Each scene keeps its static frame (sun, clouds, haze) and all text remains.
 
 ## Accessibility
 
