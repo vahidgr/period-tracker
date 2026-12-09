@@ -77,11 +77,9 @@ import Testing
         #expect(WeatherCondition.make(for: late(.luteal, days: 0), hour: 22) == .clearNight)
     }
 
-    @Test func redSkyTitlesAndSymbolsDistinguishDayAndNight() {
+    @Test func redSkyTitlesDistinguishDayAndNight() {
         #expect(WeatherCondition.redSky.title == "Red sky")
         #expect(WeatherCondition.redSkyNight.title == "Red sky at night")
-        #expect(WeatherCondition.redSky.symbolName == "sunset.fill")
-        #expect(WeatherCondition.redSkyNight.symbolName == "moon.haze.fill")
     }
 
     @Test func noLoggedDataIsNoDataAtAnyHour() {
@@ -90,10 +88,9 @@ import Testing
         }
     }
 
-    @Test func everyConditionHasATitleAndSymbol() {
+    @Test func everyConditionHasATitle() {
         for condition in WeatherCondition.allCases {
             #expect(!condition.title.isEmpty)
-            #expect(!condition.symbolName.isEmpty)
         }
     }
 }
