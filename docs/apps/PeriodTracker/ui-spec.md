@@ -78,12 +78,14 @@ Rule (`PeriodSkyRule`, PeriodCore):
 | Any other phase, or nothing logged | None: no scene, no text | None |
 
 - Engineer decision: the detail reads `Day N` (1-based), matching the app's day numbering.
-- Widget: a static frame per timeline entry (WidgetKit does not animate). Entries at 00:00, 06:00, and 18:00 so the day/night scene changes on time.
+- Widget: animated scenery, static text (engineer decision, 2026-12-09: "static text, animated scenery, as high fps as possible"). The rain (day) or thunderstorm (night) scene is pre-rendered as timeline entries at 30 fps for a loop of up to 6 seconds, starting at the reload time. The loop ends at the next 00:00, 06:00, or 18:00 boundary if that is sooner. The widget then reloads, which plays the next loop and changes the scene on time. `Day N` does not animate.
+- Platform limit: WidgetKit runs no continuous animation. Motion plays only during a loop; the system's reload budget decides how often loops run. Between loops the widget shows the last frame.
+- Widget frames use the widget's own display size and the rain state is pre-computed with the fixed seed, so the frames are deterministic. Thunderstorm clouds drift with the frame time. Lightning is not part of the widget loop; the live app keeps it.
 - Scenes are shared through PeriodCore's public `PeriodWeatherSky`; no copy in the widget target.
 - Text is shared through PeriodCore's public `PeriodSkyTitle`: `Day N` in rounded bold large title, white, one line (minimum scale 0.5), centred at the top of the sky. Widgets use this view; the Watch uses the main screen text (v2.2). Each target sets its own frame and padding. The Lock Screen rectangular accessory keeps the system-tinted headline text only (no scene, no title view).
 - Per-platform layout, not Mac-specific: widget families as today (system small, system medium on Mac; plus accessory rectangular on iPhone/iPad).
 - Localization: `Day N` text is English in this increment, matching the existing app's strings. Translation to the 14 supported languages is an open item.
-- Acceptance: period day shows the scene and `Day N`; non-period day and no data show nothing; widget entries change at 06:00 and 18:00; Reduce Motion shows a still frame; text is not colour-only.
+- Acceptance: period day shows the scene and `Day N`; non-period day and no data show nothing; the widget reloads at 00:00, 06:00, and 18:00, and each loop animates the scenery at 30 fps while `Day N` stays still; Reduce Motion shows a still frame; text is not colour-only.
 
 ## Watch: sync and parity (v2.2)
 
