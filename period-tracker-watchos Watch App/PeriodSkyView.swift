@@ -7,6 +7,7 @@ struct PeriodSkyView: View {
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     @Environment(\.scenePhase) private var scenePhase
     @State private var log = PeriodSkyView.loadLog()
+    @State private var channel = WatchConnectivityPeriodLogChannel()
 
     var body: some View {
         TimelineView(.everyMinute) { context in
@@ -41,7 +42,15 @@ struct PeriodSkyView: View {
                 }
             }
         }
-        .task { await syncAndReload() }
+        .task {
+            channel.activate()
+            await syncAndReload()
+        }
+        .task {
+            for await snapshot in channel.received {
+                adoptCompanion(snapshot)
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await syncAndReload() }
@@ -52,7 +61,18 @@ struct PeriodSkyView: View {
     /// synchronizer; the watch keeps the log it already has.
     private func syncAndReload() async {
         let synchronizer = PeriodLogSynchronizer(repository: Self.repository(), remote: CloudKitPeriodLogStore())
-        _ = try? await synchronizer.synchronize()
+        if let agreed = try? await synchronizer.synchronize() {
+            try? channel.send(agreed)
+        }
+        log = Self.loadLog()
+    }
+
+    /// Applies a snapshot the iPhone sent over WatchConnectivity. If the watch holds the newer copy, it sends it back.
+    private func adoptCompanion(_ snapshot: PeriodLogSnapshot) {
+        let synchronizer = PeriodLogCompanionSynchronizer(repository: Self.repository())
+        if let outcome = try? synchronizer.receive(snapshot), case let .keptLocal(local) = outcome {
+            try? channel.send(local)
+        }
         log = Self.loadLog()
     }
 
