@@ -46,7 +46,7 @@
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/period-tracker.app", "id": "000000000000000000000120", "type": "wrapper.application", "index": false },
-        { "path": "<PRODUCTS>/period-tracker-watchos Watch App.app", "id": "45F563BE30C8D6F900CDFF77", "type": "wrapper.application", "index": false, "target-membership": [ { "build-phase": "period-tracker/copy/Embed Watch Content", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/period-tracker-watchos Watch App.app", "id": "45F563BE30C8D6F900CDFF77", "type": "wrapper.application", "index": false, "target-membership": [ { "build-phase": "period-tracker/copy/Embed Watch Content", "platforms": [ "ios", "xros" ], "header-preservation": "remove-on-copy" } ] },
         { "path": "<PRODUCTS>/period-tracker-widgetExtension.appex", "id": "45F5642030C8D75300CDFF77", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "period-tracker/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     },
@@ -58,7 +58,7 @@
       "product": "Products/period-tracker.app",
       "product-type": "application",
       "dependencies": [
-        "period-tracker-watchos Watch App",
+        { "target": "period-tracker-watchos Watch App", "platforms": [ "ios", "xros" ] },
         "period-tracker-widgetExtension",
       ],
       "build-phases": [
