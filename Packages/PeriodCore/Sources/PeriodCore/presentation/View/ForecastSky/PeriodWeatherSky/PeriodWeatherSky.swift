@@ -22,7 +22,7 @@ public struct PeriodWeatherSky: View {
         }
     }
 
-    /// Gradient plus the rain or thunderstorm frame. Other conditions show the gradient only.
+    /// Gradient plus the rain, thunderstorm or no-data frame. Other conditions show the gradient only.
     private var frozenSky: some View {
         let palette = condition.palette(isNight: isNight)
         return ZStack {
@@ -33,13 +33,25 @@ public struct PeriodWeatherSky: View {
         .accessibilityHidden(true)
     }
 
+    /// The scene layer for the static frame. Pure, so the mapping is unit-tested without rendering views.
+    static func frozenLayer(for condition: WeatherCondition) -> ForecastSky.Layer {
+        switch condition {
+        case .rain: .rain
+        case .thunderstorm: .thunderstorm
+        case .noData: .noDataMoor
+        case .sunny, .clearNight, .redSky, .redSkyNight: .none
+        }
+    }
+
     @ViewBuilder
     private func frozenScene(palette: ForecastPalette) -> some View {
-        switch condition {
+        switch Self.frozenLayer(for: condition) {
         case .rain:
             RainScene(intensity: 0.5, frozenAt: frozenAt)
         case .thunderstorm:
             ThunderstormScene(palette: palette, frozenAt: frozenAt)
+        case .noDataMoor:
+            NoDataMoorScene(isNight: isNight, frozenAt: frozenAt)
         default:
             EmptyView()
         }

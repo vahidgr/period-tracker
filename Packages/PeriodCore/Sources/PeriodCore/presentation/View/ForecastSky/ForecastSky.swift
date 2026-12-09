@@ -67,6 +67,27 @@ struct ForecastSky: View {
         alwaysOn ? date : nil
     }
 
+    /// The scene layer drawn over the gradient for a condition. Pure, so the mapping is unit-tested.
+    enum Layer: Hashable {
+        case sunny
+        case rain
+        case thunderstorm
+        case redSun
+        case noDataMoor
+        case none
+    }
+
+    static func layer(for condition: WeatherCondition) -> Layer {
+        switch condition {
+        case .sunny: .sunny
+        case .rain: .rain
+        case .thunderstorm: .thunderstorm
+        case .redSky, .redSkyNight: .redSun
+        case .noData: .noDataMoor
+        case .clearNight: .none
+        }
+    }
+
     var body: some View {
         let palette = condition.palette(isNight: isNight)
         ZStack {
@@ -78,16 +99,18 @@ struct ForecastSky: View {
 
     @ViewBuilder
     private func scene(palette: ForecastPalette) -> some View {
-        switch condition {
+        switch Self.layer(for: condition) {
         case .sunny:
             SunnyScene(palette: palette, frozenAt: frozenAt)
         case .rain:
             RainScene(intensity: 0.5, frozenAt: frozenAt)
         case .thunderstorm:
             ThunderstormScene(palette: palette, frozenAt: frozenAt)
-        case .redSky, .redSkyNight:
+        case .redSun:
             RedSunScene(palette: palette, isNight: condition == .redSkyNight, frozenAt: frozenAt)
-        case .clearNight, .noData:
+        case .noDataMoor:
+            NoDataMoorScene(isNight: isNight, frozenAt: frozenAt)
+        case .none:
             EmptyView()
         }
     }
