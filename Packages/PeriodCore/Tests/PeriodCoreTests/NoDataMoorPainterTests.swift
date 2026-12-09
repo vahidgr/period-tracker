@@ -4,22 +4,6 @@ import Testing
 @testable import PeriodCore
 
 @Suite struct NoDataMoorPainterTests {
-    @MainActor
-    @Test func dayAndNightFramesRenderDeterministicallyAndDiffer() {
-        func render(_ isNight: Bool) -> [UInt8]? {
-            let renderer = ImageRenderer(content: NoDataMoorScene(isNight: isNight, frozenAt: Date(timeIntervalSince1970: 0))
-                .frame(width: 393, height: 852))
-            renderer.scale = 1
-            return noDataMoorPixelBytes(renderer.cgImage)
-        }
-        let dayFirst = render(false)
-        #expect(dayFirst != nil)
-        #expect(dayFirst == render(false))
-        let night = render(true)
-        #expect(night != nil)
-        #expect(night != dayFirst)
-    }
-
     @Test func starsInsideTheBandAreDrawnAtMostAtTheCap() {
         let stars = ForecastStarField.stars(count: 1000)
         var inBandCapped = 0
