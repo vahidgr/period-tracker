@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The noData scene: an overcast moor (ui-spec v2.2, math-A.md). Live mode runs a 30 fps TimelineView for drift,
-/// breathing fog, the tarn ripple and star twinkle, and pauses while the scene is inactive. Reduce Motion, Always-On
-/// (luminance reduced) and any frozen use draw the frozen frame: no timeline and no task.
+/// The noData scene: an overcast moor (ui-spec v2.2, math-A.md). Live mode runs an uncapped TimelineView (display
+/// refresh rate) for drift, breathing fog, the tarn ripple and star twinkle, and pauses while the scene is inactive.
+/// Reduce Motion, Always-On (luminance reduced) and any frozen use draw the frozen frame: no timeline and no task.
 struct NoDataMoorScene: View {
     let isNight: Bool
     /// Non-nil selects the frozen frame. Its value is not read: the frame is always the t = 0 state.
@@ -24,7 +24,7 @@ struct NoDataMoorScene: View {
                     NoDataMoorPainter.draw(&context, size: size, isNight: isNight, time: nil)
                 }
             } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: scenePhase != .active)) { timeline in
+                TimelineView(.animation(paused: scenePhase != .active)) { timeline in
                     Canvas { context, size in
                         NoDataMoorPainter.draw(
                             &context,

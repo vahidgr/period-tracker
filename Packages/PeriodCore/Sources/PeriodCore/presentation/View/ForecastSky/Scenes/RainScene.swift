@@ -2,8 +2,8 @@ import Foundation
 import SwiftUI
 
 /// Rain scene: falling drops with parallax, splashes on the bottom edge, and beads and water marks on the glass.
-/// Drawn in a Canvas, driven by TimelineView at 30 fps, and paused when the scene is not active. Reduce Motion shows
-/// no rain. Low Power Mode halves the drop count.
+/// Drawn in a Canvas, driven by an uncapped TimelineView (display refresh rate), and paused when the scene is not
+/// active. Reduce Motion shows no rain. Low Power Mode halves the drop count.
 ///
 /// With `frozenAt` set, the scene draws one static frame instead: no TimelineView, no task, no scene phase, no Low
 /// Power Mode check, and a fixed seed. The frame depends only on the intensity and the bounds, so it is the same on
@@ -39,7 +39,7 @@ struct RainScene: View {
         // Increase Contrast draws the drops at full opacity.
         let opacity = contrast == .increased ? 1.0 : 0.8
         return GeometryReader { proxy in
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: scenePhase != .active)) { timeline in
+            TimelineView(.animation(paused: scenePhase != .active)) { timeline in
                 let bounds = RainSimulation.Bounds(
                     width: Double(proxy.size.width),
                     height: Double(proxy.size.height)

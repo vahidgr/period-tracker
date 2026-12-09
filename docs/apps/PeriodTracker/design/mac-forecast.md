@@ -110,7 +110,7 @@ Triggers, duration, curve, and Reduce Motion (RM) fallback:
 | A1 | Sky palette blend | clock (minute timeline) | continuous within 05:30–06:30 and 18:30–19:30 | set instantly, no blend |
 | A2 | Sky palette change | weather change (logging, undo) | 1.2 s easeInOut | 0.25 s opacity crossfade |
 | A3 | Weather symbol replace | weather change | `.symbolEffect(.replace.offUp)` 0.6 s | 0.25 s opacity |
-| A4 | Rain | always in period scenes | `Canvas` at 30 fps (`TimelineView(.animation(minimumInterval: 1/30, paused:))`); streaks fall 500–800 pt/s | 40 static streaks, no motion |
+| A4 | Rain | always in period scenes | `Canvas` at display rate, 120 fps on ProMotion and 60 fps otherwise (`TimelineView(.animation(paused:))`); streaks fall 500–800 pt/s | 40 static streaks, no motion |
 | A5 | Lightning | period night only | `keyframeAnimator`: flash to white 35% in 60 ms, back out over 120 ms, second flash 50 ms later at 20%; random gap 6–14 s; max 2 flashes per second | none. Sky stays dim. Also off with Increase Contrast |
 | A6 | Cloud drift | all scenes | 3 layers, 60–100 s linear loop, 0.5–2 pt/s | static |
 | A7 | Stars twinkle | non-period night | opacity 0.3–0.9, 4–7 s, ease in-out, 40 stars | static |
@@ -173,7 +173,7 @@ Menu:
 ## 10. SwiftUI API notes (macOS 26)
 
 - `MeshGradient` (macOS 15) optional for the day and night blend. Plain `LinearGradient` pairs with an opacity crossfade are enough.
-- `Canvas` for rain and stars, driven by `TimelineView(.animation(minimumInterval:paused:))`.
+- `Canvas` for rain and stars, driven by `TimelineView(.animation(paused:))`.
 - `TimelineView(.periodic(from:by: 60))` for the minute clock (A1).
 - `keyframeAnimator` for lightning (A5). Not `PhaseAnimator`, which is for looping phases.
 - `.contentTransition(.symbolEffect(.replace.offUp))` for A3; `.symbolEffect(.bounce, value:)` for A10; `.symbolEffect(.pulse)` for A8.

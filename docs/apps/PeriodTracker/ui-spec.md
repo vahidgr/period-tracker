@@ -94,10 +94,12 @@ Rule (`PeriodSkyRule`, PeriodCore):
 
 ## Motion
 
-- Ambient: rain (60 streaks, 120 on storms) at 30 fps, with splashes and beads; lightning on storms only; sand gusts and the sun fade in the red-sun scene; glint sweeps in the sunny scene.
+- Frame rate: no scene caps its timeline. Animations run at the display's maximum refresh rate: 120 fps on devices that support it (ProMotion), 60 fps on the rest. The iPhone app sets `CADisableMinimumFrameDurationOnPhone` so iPhone also reaches 120 fps. The system may still lower the rate (for example in Low Power Mode). All motion is driven by elapsed time, so speed does not change with the rate.
+
+- Ambient: rain (60 streaks, 120 on storms) at the display rate, with splashes and beads; lightning on storms only; sand gusts and the sun fade in the red-sun scene; glint sweeps in the sunny scene.
 - Sunny glyph pulses slowly.
 - The numeral and glyph use content transitions on change.
-- No data: 30 fps drift for fog and cloud, breathing fog, the tarn cat's-paw and star twinkle. The timeline pauses while the scene is inactive. Reduce Motion, Always-On and the widget or watch static frame show the frozen frame (a flag: drifts at their t = 0 value, twinkle at 1).
+- No data: display-rate drift for fog and cloud, breathing fog, the tarn cat's-paw and star twinkle. The timeline pauses while the scene is inactive. Reduce Motion, Always-On and the widget or watch static frame show the frozen frame (a flag: drifts at their t = 0 value, twinkle at 1).
 - Reduce Motion: no rain, no lightning, no sand, no glint sweeps, no fade cycle. Each scene keeps its static frame (sun, clouds, haze) and all text remains.
 
 ## Accessibility

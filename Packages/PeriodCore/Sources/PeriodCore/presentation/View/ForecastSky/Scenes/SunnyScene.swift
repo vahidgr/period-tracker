@@ -30,7 +30,7 @@ struct SunnyScene: View {
             Canvas { context, size in
                 drawStatic(&context, size: size)
             }
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
+            TimelineView(.animation(paused: reduceMotion)) { timeline in
                 Canvas { context, size in
                     let time = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
                     drawMoving(&context, size: size, time: time)
@@ -122,7 +122,7 @@ struct SunnyScene: View {
         }
     }
 
-    /// Rays, corona and glints. Drawn every frame at 30 fps, with a fixed number of primitives.
+    /// Rays, corona and glints. Drawn every display frame, with a fixed number of primitives.
     private func drawMoving(_ context: inout GraphicsContext, size: CGSize, time: Double) {
         let frame = SunnyFrame(size: size)
         guard !frame.isEmpty else { return }
