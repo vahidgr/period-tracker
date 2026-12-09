@@ -5,7 +5,6 @@ import SwiftUI
 /// Nothing scrolls. On Apple Watch the weather is page one and the two actions are page two.
 public struct CycleSummaryView: View {
     private let model: PeriodTrackerModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(watchOS)
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     #endif
@@ -94,7 +93,7 @@ public struct CycleSummaryView: View {
         TabView {
             VStack(spacing: 6) {
                 Spacer(minLength: 0)
-                watchWeather(condition: condition, palette: palette)
+                watchWeather(condition: condition)
             }
             .padding(8)
             VStack(spacing: 8) {
@@ -106,7 +105,7 @@ public struct CycleSummaryView: View {
         #else
         VStack(spacing: 18) {
             Spacer(minLength: 0)
-            hero(condition: condition, palette: palette)
+            hero(condition: condition)
             actions(palette: palette)
             footer
         }
@@ -116,12 +115,11 @@ public struct CycleSummaryView: View {
         #endif
     }
 
-    /// Apple Watch page one: the weather symbol and, when a cycle is logged, the one day-count line. No other text
-    /// sits over the sky. The line is the VoiceOver label; with no line, the weather name is.
-    private func watchWeather(condition: WeatherCondition, palette: ForecastPalette) -> some View {
+    /// Apple Watch page one: when a cycle is logged, the one day-count line over the sky. No other text and no icon.
+    /// With nothing logged the page is empty; VoiceOver reads the weather name.
+    private func watchWeather(condition: WeatherCondition) -> some View {
         let line = CyclePresentation.watchDayCountText(for: status)
         return VStack(spacing: 8) {
-            glyph(condition: condition, palette: palette)
             if let line {
                 Text(line)
                     .font(.headline)
@@ -130,26 +128,13 @@ public struct CycleSummaryView: View {
                     .minimumScaleFactor(0.7)
             }
         }
-        .animation(.smooth, value: condition)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(line ?? condition.title)
     }
 
-    private func glyph(condition: WeatherCondition, palette: ForecastPalette) -> some View {
-        Image(systemName: condition.symbolName)
-            .font(.system(size: glyphSize, weight: .regular))
-            .symbolRenderingMode(.palette)
-            .foregroundStyle(palette.glyph, .white.opacity(0.9))
-            .contentTransition(.symbolEffect(.replace))
-            .symbolEffect(.pulse, options: .repeating.speed(0.5), isActive: condition == .sunny && !reduceMotion && !isAlwaysOn)
-            .accessibilityHidden(true)
-    }
-
-    /// Weather symbol, cycle day, phase, and the next-period line.
-    private func hero(condition: WeatherCondition, palette: ForecastPalette) -> some View {
+    /// Cycle day, phase, and the next-period line.
+    private func hero(condition: WeatherCondition) -> some View {
         VStack(spacing: 6) {
-            glyph(condition: condition, palette: palette)
-
             if let status {
                 Text("DAY")
                     .font(.subheadline.weight(.semibold))
@@ -220,14 +205,6 @@ public struct CycleSummaryView: View {
             .font(.caption2)
             .foregroundStyle(.white.opacity(0.7))
             .multilineTextAlignment(.center)
-    }
-
-    private var glyphSize: CGFloat {
-        #if os(watchOS)
-        48
-        #else
-        72
-        #endif
     }
 
     private var numeralSize: CGFloat {
