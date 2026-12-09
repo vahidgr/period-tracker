@@ -47,6 +47,41 @@ import Testing
         #expect(CyclePresentation.nextPeriodText(daysUntilNextPeriod: 9) == "Next period in 9 days")
     }
 
+    func cycle(day: Int, phase: CyclePhase, untilNext: Int) -> CycleStatus {
+        CycleStatus(
+            cycleDay: day,
+            phase: phase,
+            cycleLength: 28,
+            nextPeriodStart: Date(timeIntervalSince1970: 0),
+            daysUntilNextPeriod: untilNext
+        )
+    }
+
+    @Test func watchDayCountIsNilWhenNothingIsLogged() {
+        #expect(CyclePresentation.watchDayCountText(for: nil) == nil)
+    }
+
+    @Test func watchDayCountCountsDaysSincePeriodOnPeriodDays() {
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 1, phase: .menstrual, untilNext: 27)) == "0 days since period")
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 2, phase: .menstrual, untilNext: 26)) == "1 day since period")
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 4, phase: .menstrual, untilNext: 24)) == "3 days since period")
+    }
+
+    @Test func watchDayCountCountsDaysUntilPeriodOnOtherDays() {
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 8, phase: .follicular, untilNext: 20)) == "20 days until period")
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 27, phase: .luteal, untilNext: 1)) == "1 day until period")
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 28, phase: .luteal, untilNext: 0)) == "0 days until period")
+    }
+
+    @Test func watchDayCountCountsDaysLateWhenThePeriodIsOverdue() {
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 31, phase: .luteal, untilNext: -3)) == "3 days late")
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 29, phase: .luteal, untilNext: -1)) == "1 day late")
+    }
+
+    @Test func watchDayCountShowsLatenessBeforeThePhase() {
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 2, phase: .menstrual, untilNext: -2)) == "2 days late")
+    }
+
     @Test func everyPhaseHasAnAccentAndTheAccentsAreDistinct() {
         let accents = CyclePhase.allCases.map(CyclePresentation.accent(for:))
         #expect(accents.count == CyclePhase.allCases.count)

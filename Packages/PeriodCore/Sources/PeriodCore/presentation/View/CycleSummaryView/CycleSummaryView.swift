@@ -94,8 +94,7 @@ public struct CycleSummaryView: View {
         TabView {
             VStack(spacing: 6) {
                 Spacer(minLength: 0)
-                hero(condition: condition, palette: palette)
-                footer
+                watchWeather(condition: condition, palette: palette)
             }
             .padding(8)
             VStack(spacing: 8) {
@@ -117,16 +116,39 @@ public struct CycleSummaryView: View {
         #endif
     }
 
+    /// Apple Watch page one: the weather symbol and, when a cycle is logged, the one day-count line. No other text
+    /// sits over the sky. The line is the VoiceOver label; with no line, the weather name is.
+    private func watchWeather(condition: WeatherCondition, palette: ForecastPalette) -> some View {
+        let line = CyclePresentation.watchDayCountText(for: status)
+        return VStack(spacing: 8) {
+            glyph(condition: condition, palette: palette)
+            if let line {
+                Text(line)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .animation(.smooth, value: condition)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(line ?? condition.title)
+    }
+
+    private func glyph(condition: WeatherCondition, palette: ForecastPalette) -> some View {
+        Image(systemName: condition.symbolName)
+            .font(.system(size: glyphSize, weight: .regular))
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(palette.glyph, .white.opacity(0.9))
+            .contentTransition(.symbolEffect(.replace))
+            .symbolEffect(.pulse, options: .repeating.speed(0.5), isActive: condition == .sunny && !reduceMotion && !isAlwaysOn)
+            .accessibilityHidden(true)
+    }
+
     /// Weather symbol, cycle day, phase, and the next-period line.
     private func hero(condition: WeatherCondition, palette: ForecastPalette) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: condition.symbolName)
-                .font(.system(size: glyphSize, weight: .regular))
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(palette.glyph, .white.opacity(0.9))
-                .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.pulse, options: .repeating.speed(0.5), isActive: condition == .sunny && !reduceMotion && !isAlwaysOn)
-                .accessibilityHidden(true)
+            glyph(condition: condition, palette: palette)
 
             if let status {
                 Text("DAY")
