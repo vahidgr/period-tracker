@@ -30,15 +30,10 @@ struct PeriodSkyView: View {
                     )
                     .ignoresSafeArea()
 
-                    Text(content.title)
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
+                    PeriodSkyTitle(content: content)
                         .frame(maxWidth: 148)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .padding(.top, 36)
-                        .accessibilityLabel(content.title)
                 }
             }
         }

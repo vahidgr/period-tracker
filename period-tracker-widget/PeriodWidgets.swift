@@ -87,14 +87,12 @@ struct PeriodWidgetView: View {
                     .font(.headline)
             #endif
             default:
-                VStack(alignment: .leading) {
-                    Text(sky.title)
-                        .font(.headline)
-                        .foregroundStyle(.white)
+                VStack {
+                    PeriodSkyTitle(content: sky)
                     Spacer(minLength: 0)
                 }
                 .padding()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         } else {
             // Blank state: no scene and no text.

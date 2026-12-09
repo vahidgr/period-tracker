@@ -80,6 +80,7 @@ Rule (`PeriodSkyRule`, PeriodCore):
 - Widget: a static frame per timeline entry (WidgetKit does not animate). Entries at 00:00, 06:00, and 18:00 so the day/night scene changes on time.
 - Watch: the live scene with the same rule. Under Always-On (`isLuminanceReduced`) or Reduce Motion the scene is a static frame.
 - Scenes are shared through PeriodCore's public `PeriodWeatherSky`; no copy in the widget or watch target.
+- Text is shared through PeriodCore's public `PeriodSkyTitle`: `Day N` in rounded bold large title, white, one line (minimum scale 0.5), centred at the top of the sky. Watch and widgets use the same view, so the text matches on every target. Each target sets its own frame and padding. The Lock Screen rectangular accessory keeps the system-tinted headline text only (no scene, no title view).
 - Per-platform layout, not Mac-specific: widget families as today (system small, system medium on Mac; plus accessory rectangular on iPhone/iPad). Watch: a single page.
 - The watch log syncs through WatchConnectivity and CloudKit (see Data and sharing). Until the first sync completes, the watch shows what it last saved.
 - Localization: `Day N` text is English in this increment, matching the existing app's strings. Translation to the 14 supported languages is an open item.
