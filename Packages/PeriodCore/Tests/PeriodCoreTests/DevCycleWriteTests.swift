@@ -189,7 +189,7 @@ import Testing
         #expect(backup.exists)
     }
 
-    @Test func backupWriteFailureRefusesThePickAndLogs() throws {
+    @Test(.enabled(if: PermissionTestGate.canEnforcePermissions)) func backupWriteFailureRefusesThePickAndLogs() throws {
         let repository = temporaryRepository()
         let seeded = try seedLog(in: repository)
         let folder = repository.fileURL.deletingLastPathComponent()
@@ -204,7 +204,7 @@ import Testing
         #expect(try repository.load() == seeded)
     }
 
-    @Test func failedBackupDeleteIsLoggedAndTheLogStillRestores() throws {
+    @Test(.enabled(if: PermissionTestGate.canEnforcePermissions)) func failedBackupDeleteIsLoggedAndTheLogStillRestores() throws {
         let repository = temporaryRepository()
         let seeded = try seedLog(in: repository)
         let observability = RecordingObservabilityService()
@@ -221,7 +221,7 @@ import Testing
         #expect(backup.exists)
     }
 
-    @Test func unreadableBackupOnRestoreIsLoggedAndKept() throws {
+    @Test(.enabled(if: PermissionTestGate.canEnforcePermissions)) func unreadableBackupOnRestoreIsLoggedAndKept() throws {
         let repository = temporaryRepository()
         let seeded = try seedLog(in: repository)
         let observability = RecordingObservabilityService()

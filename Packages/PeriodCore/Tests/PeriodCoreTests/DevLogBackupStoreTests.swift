@@ -52,7 +52,7 @@ import Testing
         #expect(throws: (any Error).self) { try store.delete() }
     }
 
-    @Test func saveIntoUnwritableFolderThrows() throws {
+    @Test(.enabled(if: PermissionTestGate.canEnforcePermissions)) func saveIntoUnwritableFolderThrows() throws {
         let store = temporaryStore()
         let folder = store.fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -62,7 +62,7 @@ import Testing
         #expect(!store.exists)
     }
 
-    @Test func loadFromUnreadableFileThrows() throws {
+    @Test(.enabled(if: PermissionTestGate.canEnforcePermissions)) func loadFromUnreadableFileThrows() throws {
         let store = temporaryStore()
         try store.save(log)
         try setPermissions(store.fileURL, 0o000)
@@ -70,7 +70,7 @@ import Testing
         #expect(throws: (any Error).self) { try store.load() }
     }
 
-    @Test func deleteOfLockedFileThrows() throws {
+    @Test(.enabled(if: PermissionTestGate.canEnforcePermissions)) func deleteOfLockedFileThrows() throws {
         let store = temporaryStore()
         try store.save(log)
         try setLocked(store.fileURL, true)

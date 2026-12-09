@@ -59,6 +59,13 @@ extension WeatherCondition {
 struct ForecastSky: View {
     let condition: WeatherCondition
     let isNight: Bool
+    /// Non-nil draws every scene as one static frame (Apple Watch Always-On, spec v2.2). Use `frozenAt(alwaysOn:date:)`.
+    var frozenAt: Date?
+
+    /// The frame date for a sky: set only while Always-On is on, so the sky stays still on the Watch.
+    static func frozenAt(alwaysOn: Bool, date: Date) -> Date? {
+        alwaysOn ? date : nil
+    }
 
     var body: some View {
         let palette = condition.palette(isNight: isNight)
@@ -73,13 +80,13 @@ struct ForecastSky: View {
     private func scene(palette: ForecastPalette) -> some View {
         switch condition {
         case .sunny:
-            SunnyScene(palette: palette)
+            SunnyScene(palette: palette, frozenAt: frozenAt)
         case .rain:
-            RainScene(intensity: 0.5)
+            RainScene(intensity: 0.5, frozenAt: frozenAt)
         case .thunderstorm:
-            ThunderstormScene(palette: palette)
+            ThunderstormScene(palette: palette, frozenAt: frozenAt)
         case .redSky, .redSkyNight:
-            RedSunScene(palette: palette, isNight: condition == .redSkyNight)
+            RedSunScene(palette: palette, isNight: condition == .redSkyNight, frozenAt: frozenAt)
         case .clearNight, .noData:
             EmptyView()
         }
