@@ -5,6 +5,7 @@ import SwiftUI
 /// Every other day, and no data, shows a plain black screen with no text and no scene.
 struct PeriodSkyView: View {
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    @Environment(\.scenePhase) private var scenePhase
     @State private var log = PeriodSkyView.loadLog()
 
     var body: some View {
@@ -40,11 +41,28 @@ struct PeriodSkyView: View {
                 }
             }
         }
+        .task { await syncAndReload() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await syncAndReload() }
+        }
+    }
+
+    /// Syncs the watch's log with the shared CloudKit copy, then shows the result. Failures are logged by the
+    /// synchronizer; the watch keeps the log it already has.
+    private func syncAndReload() async {
+        let synchronizer = PeriodLogSynchronizer(repository: Self.repository(), remote: CloudKitPeriodLogStore())
+        _ = try? await synchronizer.synchronize()
+        log = Self.loadLog()
+    }
+
+    /// The watch keeps its own file in its sandbox; CloudKit carries the log between devices.
+    private static func repository() -> PeriodLogRepository {
+        PeriodLogRepository(fileURL: PeriodLogRepository.defaultFileURL(appGroupID: nil))
     }
 
     /// Reads the watch's own log. A missing or unreadable file gives an empty log, so the screen never crashes.
     private static func loadLog() -> PeriodLog {
-        let repository = PeriodLogRepository(fileURL: PeriodLogRepository.defaultFileURL(appGroupID: nil))
-        return (try? repository.load()) ?? PeriodLog()
+        (try? repository().load()) ?? PeriodLog()
     }
 }
