@@ -10,11 +10,16 @@ import SwiftUI
 struct RedSunScene: View {
     let palette: ForecastPalette
     let isNight: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Non-nil selects the static frame (Always-On): the sun and light hold still.
+    let frozenAt: Date?
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// Reduce Motion, or a static frame, stops all motion.
+    private var reduceMotion: Bool { systemReduceMotion || frozenAt != nil }
 
-    init(palette: ForecastPalette, isNight: Bool) {
+    init(palette: ForecastPalette, isNight: Bool, frozenAt: Date? = nil) {
         self.palette = palette
         self.isNight = isNight
+        self.frozenAt = frozenAt
     }
 
     var body: some View {

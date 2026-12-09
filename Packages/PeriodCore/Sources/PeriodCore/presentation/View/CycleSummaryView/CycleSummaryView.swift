@@ -6,6 +6,9 @@ import SwiftUI
 public struct CycleSummaryView: View {
     private let model: PeriodTrackerModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if os(watchOS)
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    #endif
     #if DEBUG
     @State private var dev = DevSceneOverride()
     #endif
@@ -20,14 +23,33 @@ public struct CycleSummaryView: View {
             let condition = WeatherCondition.make(for: status, hour: hour)
             let isNight = WeatherCondition.isNight(hour: hour)
             ZStack {
-                ForecastSky(condition: condition, isNight: isNight)
+                ForecastSky(
+                    condition: condition,
+                    isNight: isNight,
+                    frozenAt: ForecastSky.frozenAt(alwaysOn: isAlwaysOn, date: context.date)
+                )
                 screen(condition: condition, isNight: isNight)
             }
         }
         .preferredColorScheme(.dark)
         .foregroundStyle(.white)
         #if DEBUG && !os(watchOS)
-        .toolbar { DevSceneToolbarContent(override: $dev) }
+        .toolbar {
+            DevSceneToolbarContent(
+                override: $dev,
+                onCycle: { model.applyDevCycle($0) },
+                onReset: { model.restoreDevLog() }
+            )
+        }
+        #endif
+    }
+
+    /// Always-On on Apple Watch: the sky draws one static frame (spec v2.2). Other platforms are never Always-On.
+    private var isAlwaysOn: Bool {
+        #if os(watchOS)
+        isLuminanceReduced
+        #else
+        false
         #endif
     }
 
@@ -103,7 +125,7 @@ public struct CycleSummaryView: View {
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(palette.glyph, .white.opacity(0.9))
                 .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.pulse, options: .repeating.speed(0.5), isActive: condition == .sunny && !reduceMotion)
+                .symbolEffect(.pulse, options: .repeating.speed(0.5), isActive: condition == .sunny && !reduceMotion && !isAlwaysOn)
                 .accessibilityHidden(true)
 
             if let status {

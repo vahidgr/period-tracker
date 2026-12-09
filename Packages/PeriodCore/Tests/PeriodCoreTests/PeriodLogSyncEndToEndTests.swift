@@ -6,6 +6,7 @@ import Testing
 /// Two devices (an iPhone and a Watch) share one remote copy. Each device keeps its own file and clock.
 @MainActor
 @Suite struct PeriodLogSyncEndToEndTests {
+    let temporary = TemporaryFolders()
     let calendar = Calendar(identifier: .gregorian)
 
     /// A manually advanced clock, so each device stamps its edits with the time the test chooses.
@@ -32,10 +33,8 @@ import Testing
         private let clock: TestClock
 
         @MainActor
-        init(remote: InMemoryPeriodLogRemoteStore, calendar: Calendar, start: Date) {
-            let fileURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString)
-                .appendingPathComponent("period-log.json")
+        init(remote: InMemoryPeriodLogRemoteStore, calendar: Calendar, start: Date, files: TemporaryFolders) {
+            let fileURL = files.fileURL()
             let observability = RecordingObservabilityService()
             let repository = PeriodLogRepository(fileURL: fileURL, observability: observability)
             let clock = TestClock(start)
@@ -62,8 +61,8 @@ import Testing
 
     @Test func logsUndosAndOfflineEditsConvergeAcrossPhoneAndWatch() async throws {
         let remote = InMemoryPeriodLogRemoteStore()
-        let phone = Device(remote: remote, calendar: calendar, start: day(5))
-        let watch = Device(remote: remote, calendar: calendar, start: day(5))
+        let phone = Device(remote: remote, calendar: calendar, start: day(5), files: temporary)
+        let watch = Device(remote: remote, calendar: calendar, start: day(5), files: temporary)
 
         // The phone logs a period and syncs. The watch has never synced, so it adopts the phone's log.
         phone.model.logPeriodStartToday()
@@ -98,8 +97,8 @@ import Testing
 
     @Test func convergedDevicesLogNoFurtherMismatches() async throws {
         let remote = InMemoryPeriodLogRemoteStore()
-        let phone = Device(remote: remote, calendar: calendar, start: day(5))
-        let watch = Device(remote: remote, calendar: calendar, start: day(5))
+        let phone = Device(remote: remote, calendar: calendar, start: day(5), files: temporary)
+        let watch = Device(remote: remote, calendar: calendar, start: day(5), files: temporary)
 
         phone.model.logPeriodStartToday()
         await phone.model.synchronize()

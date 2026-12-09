@@ -3,15 +3,14 @@ import Testing
 @testable import PeriodCore
 
 @Suite struct PeriodLogSynchronizerTests {
+    let temporary = TemporaryFolders()
     let earlier = Date(timeIntervalSince1970: 1_000)
     let later = Date(timeIntervalSince1970: 2_000)
     let start = Date(timeIntervalSince1970: 500)
     let other = Date(timeIntervalSince1970: 700)
 
     func temporaryFile() -> URL {
-        FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathComponent("period-log.json")
+        temporary.fileURL()
     }
 
     func makeSynchronizer(

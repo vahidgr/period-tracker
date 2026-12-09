@@ -3,12 +3,11 @@ import Testing
 @testable import PeriodCore
 
 @Suite struct PeriodLogRepositoryTests {
+    let temporary = TemporaryFolders()
     let calendar = Calendar(identifier: .gregorian)
 
     func temporaryFile() -> URL {
-        FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathComponent("period-log.json")
+        temporary.fileURL()
     }
 
     @Test func loadReturnsEmptyLogWhenFileMissing() throws {

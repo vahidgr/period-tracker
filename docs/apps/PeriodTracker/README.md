@@ -109,6 +109,8 @@ App, widget, and watch files were type-checked with `swiftc -typecheck` against 
 
 - **Session 1 (2026-12-08):** Created `PeriodCore` package with domain, storage, view model, shared view, and 24 tests. Wrote iOS/macOS app, Watch app, and widget sources. Wrote this handoff and the UI spec. Did not edit the Xcode project file. Did not commit. Noticed the untracked `tools/beaver/` and `Animations/Beaver/` files from another source.
 
+- **Session 3 (2026-12-09):** Engineer decisions, recorded in ui-spec v2.2 "Decisions": (1) PeriodCore keeps its existing layout (`presentation/View/…/Scenes/`, flat scene files) as an explicit exception to `docs/ai-guidelines/architecture.md` for this work; (2) the Watch shows full iPhone parity, widgets keep the period-only sky; (3) DEBUG cycle picks write the saved log so they sync. Design work for the no-data landscape started: proposals in `.planning/nodata-sky/`. Nothing committed yet.
+
 ## Next steps
 
 1. Finish the Xcode setup above (or connect Xcode MCP and let the agent do it).

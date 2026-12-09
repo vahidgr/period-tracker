@@ -26,11 +26,16 @@ import Testing
 
     @Test func cycleOverridesProduceEveryStatusKind() {
         let period = DevSceneOverride(cycle: .period).status(live: nil, now: now, calendar: calendar)
+        #expect(period?.cycleDay == 2)
         #expect(period?.phase == .menstrual)
+        #expect(period?.daysUntilNextPeriod == 27)
         let noPeriod = DevSceneOverride(cycle: .noPeriod).status(live: nil, now: now, calendar: calendar)
-        #expect(noPeriod?.phase != .menstrual && noPeriod?.daysUntilNextPeriod ?? 0 > 0)
+        #expect(noPeriod?.cycleDay == 12)
+        #expect(noPeriod?.phase == .follicular)
+        #expect(noPeriod?.daysUntilNextPeriod == 23)
         let late = DevSceneOverride(cycle: .late).status(live: nil, now: now, calendar: calendar)
-        #expect((late?.daysUntilNextPeriod ?? 0) < 0)
+        #expect(late?.cycleDay == 28)
+        #expect(late?.daysUntilNextPeriod == -3)
         #expect(DevSceneOverride(cycle: .noData).status(live: period, now: now, calendar: calendar) == nil)
     }
 

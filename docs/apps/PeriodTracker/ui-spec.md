@@ -1,6 +1,6 @@
 # Period Tracker — UI specification
 
-Status: v2.1 (adds period-only sky widgets and Watch). Status v2.0 (Forecast redesign). The screen is the weather. Replaces the v1.x cycle-ring design. The detailed per-platform designs are in [design/](design/): [iPhone and iPad](design/iphone-forecast.md), [Mac](design/mac-forecast.md), [Watch](design/watch-forecast.md). Where those files differ from this summary, this file governs; the boundary below was reconciled across all three.
+Status: v2.2 (Watch shows the same weather screen as iPhone; period-only sky is widgets only; DEBUG cycle picks write the saved log so they sync; no-data landscape scene). v2.1 (adds period-only sky widgets and Watch). Status v2.0 (Forecast redesign). The screen is the weather. Replaces the v1.x cycle-ring design. The detailed per-platform designs are in [design/](design/): [iPhone and iPad](design/iphone-forecast.md), [Mac](design/mac-forecast.md), [Watch](design/watch-forecast.md). Where those files differ from this summary, this file governs; the boundary below was reconciled across all three.
 
 Physical reference for the ForecastSky scenes: [design/forecast-sky-physics.md](design/forecast-sky-physics.md).
 
@@ -31,9 +31,9 @@ Implemented in `WeatherCondition` (PeriodCore), tested.
 |---|---|---|
 | Main screen (`CycleSummaryView`) | iPhone, iPad | Single screen: hero (weather symbol, DAY, cycle day, phase · weather, next-period line), actions, error, disclaimer. |
 | Main screen | Mac | Same stack in a 360×460 default window (minimum 300×400). Keyboard and menu commands, see Mac spec. |
-| Main screen | Apple Watch | Two vertical pages. Page 1: weather hero and disclaimer. Page 2: the two actions. |
-| Widget (`PeriodWidget`) | iPhone/iPad, Mac | Period-only sky (section "Widgets and Watch: period-only sky"). |
-| Watch app (`PeriodWatchApp`) | Apple Watch | Period-only sky page (same section). Replaces the shared `CycleSummaryView` on Watch. |
+| Main screen | Apple Watch | Same weather as iPhone for every condition (v2.2). Two vertical pages. Page 1: weather hero and disclaimer. Page 2: the two actions. |
+| Widget (`PeriodWidget`) | iPhone/iPad, Mac | Period-only sky (section "Widgets: period-only sky"). |
+| Watch app (`PeriodWatchApp`) | Apple Watch | Hosts the main screen (`CycleSummaryView`). The period-only sky no longer applies to the Watch app (v2.2). |
 
 Shared across platforms: the weather rule, the palettes, the forecast wording, the view model, the cycle math, the storage format (`period-log.json`).
 
@@ -64,9 +64,9 @@ Different per platform: window and paging, font sizes, glyph and numeral sizes, 
 
 On Watch, items 1–4 and 6–8 minus the buttons are on page 1; the buttons are on page 2.
 
-## Widgets and Watch: period-only sky (v2.1)
+## Widgets: period-only sky (v2.1, widgets only from v2.2)
 
-Applies to the Home Screen and Lock Screen widget (`PeriodWidgets`) and the Apple Watch app. The iPhone, iPad, and Mac main screen is unchanged.
+Applies to the Home Screen and Lock Screen widget (`PeriodWidgets`). The iPhone, iPad, Mac main screen and the Apple Watch app (main screen, see Platforms) are unchanged by this section.
 
 Rule (`PeriodSkyRule`, PeriodCore):
 
@@ -78,14 +78,18 @@ Rule (`PeriodSkyRule`, PeriodCore):
 
 - Engineer decision: the detail reads `Day N` (1-based), matching the app's day numbering.
 - Widget: a static frame per timeline entry (WidgetKit does not animate). Entries at 00:00, 06:00, and 18:00 so the day/night scene changes on time.
-- Watch: the live scene with the same rule. Under Always-On (`isLuminanceReduced`) or Reduce Motion the scene is a static frame.
-- Scenes are shared through PeriodCore's public `PeriodWeatherSky`; no copy in the widget or watch target.
-- Text is shared through PeriodCore's public `PeriodSkyTitle`: `Day N` in rounded bold large title, white, one line (minimum scale 0.5), centred at the top of the sky. Watch and widgets use the same view, so the text matches on every target. Each target sets its own frame and padding. The Lock Screen rectangular accessory keeps the system-tinted headline text only (no scene, no title view).
-- Per-platform layout, not Mac-specific: widget families as today (system small, system medium on Mac; plus accessory rectangular on iPhone/iPad). Watch: a single page.
-- The watch log syncs through WatchConnectivity and CloudKit (see Data and sharing). Until the first sync completes, the watch shows what it last saved.
+- Scenes are shared through PeriodCore's public `PeriodWeatherSky`; no copy in the widget target.
+- Text is shared through PeriodCore's public `PeriodSkyTitle`: `Day N` in rounded bold large title, white, one line (minimum scale 0.5), centred at the top of the sky. Widgets use this view; the Watch uses the main screen text (v2.2). Each target sets its own frame and padding. The Lock Screen rectangular accessory keeps the system-tinted headline text only (no scene, no title view).
+- Per-platform layout, not Mac-specific: widget families as today (system small, system medium on Mac; plus accessory rectangular on iPhone/iPad).
 - Localization: `Day N` text is English in this increment, matching the existing app's strings. Translation to the 14 supported languages is an open item.
 - Acceptance: period day shows the scene and `Day N`; non-period day and no data show nothing; widget entries change at 06:00 and 18:00; Reduce Motion shows a still frame; text is not colour-only.
-- Sync acceptance: a period logged on the iPhone appears on the Watch after sync; an undo on either device removes the entry on the other; a mismatch is logged and fixed.
+
+## Watch: sync and parity (v2.2)
+
+- The Watch app shows the main screen weather for every condition, including no data (engineer decision, 2026-12-09). Visuals match the iPhone: the same `WeatherCondition`, palettes, scenes and text.
+- The Watch log syncs through WatchConnectivity and CloudKit (see Data and sharing). Until the first sync completes, the watch shows what it last saved.
+- Always-On (`isLuminanceReduced`) and Reduce Motion: every scene shows its static frame; no animation, and all text remains.
+- Sync acceptance: a period logged on the iPhone appears on the Watch after sync; an undo on either device removes the entry on the other; a DEBUG cycle pick on the iPhone (below) appears on the Watch after sync; a mismatch is logged and fixed.
 
 ## Motion
 
@@ -129,14 +133,21 @@ Rule (`PeriodSkyRule`, PeriodCore):
 
 ## Development toolbar (DEBUG builds only)
 
-`DevSceneToolbar` (PeriodCore) adds a toolbar to iPhone, iPad, and Mac DEBUG builds to preview every state without changing the saved log:
+`DevSceneToolbar` (PeriodCore) adds a toolbar to iPhone, iPad, and Mac DEBUG builds to preview states:
 
-- Time: Live, Day (12:00), Night (23:00).
-- Cycle: Live, Period, No period, Late (shows the red sky), No data.
-- State: Normal, Logged today, Save error, Load error.
-- Reset returns to live values.
+- Time: Live, Day (12:00), Night (23:00). Screen only; never changes the log.
+- Cycle (v2.2): Live, Period, No period, Late (shows the red sky), No data. Each pick other than Live writes a matching log to the saved log, so it syncs to the Watch (engineer decision, 2026-12-09). Each writes a log whose computed status matches the screen override: Period is cycle day 2 (phase menstrual), No period is cycle day 12 (follicular), Late is 3 days past the expected start, No data is an empty log. The coder verifies these with `CycleCalculator`. Live restores the log as it was before the first Cycle pick (engineer-approved default: none of the user's data is lost).
+- State: Normal, Logged today, Save error, Load error. Screen only.
+- Reset returns Time, State and Cycle to live values, and restores the log as above.
+- After a relaunch the toolbar shows Live while the saved log still holds the last pick. Press Live or Reset to restore the pre-pick log (known limitation, v2.2).
 
-Overrides apply only to the screen. Release builds do not include this code. Apple Watch has no toolbar in this version.
+Release builds do not include this code. Apple Watch has no toolbar in this version; the Watch shows whatever the saved log produces.
+
+## Decisions (engineer, 2026-12-09)
+
+1. Architecture: the new noData and Watch work follows the existing PeriodCore layout as an explicit exception to `docs/ai-guidelines/architecture.md`. The exception is recorded in `docs/apps/PeriodTracker/README.md`.
+2. Watch: full iPhone parity (see Watch section). Widgets keep the period-only sky.
+3. Debug: Cycle picks write the saved log (see Development toolbar). A pick stays active across relaunch until Live or Reset (engineer decision, 2026-12-09, "Keep fake until Reset").
 
 ## Open items (engineer)
 
@@ -145,3 +156,6 @@ Overrides apply only to the screen. Release builds do not include this code. App
 3. Lightning and rain are built for the main screen only; the widget is unchanged.
 4. Mac: confirm the Mac-only features in the Mac spec (keyboard, menu command).
 5. Watch fit at 41 mm: the Watch spec's page layout must be checked on device.
+6. Debug picks and CloudKit: a DEBUG build writes its fake log to the shared CloudKit copy. Confirm whether DEBUG uses the release container. If it does, a dev build on a real iCloud account can overwrite the user's remote log, and the only backup is on the device.
+7. Debug Live/Reset: real starts logged while a pick is active are discarded when the pre-pick log is restored. Choose: keep the current behaviour and document it, or merge the starts logged since the pick.
+8. Localization: the Watch and DEBUG strings, and the save-error message, are English literals. The repository has no Localization module yet, so these wait for one (architecture.md requires it for every view string).
