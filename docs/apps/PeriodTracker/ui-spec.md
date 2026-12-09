@@ -46,7 +46,8 @@ Different per platform: window and paging, font sizes, glyph and numeral sizes, 
   - Rain (period day): falling drops with depth parallax. Drops that land on the glass become beads, which slide and leave fading water marks. Drops that reach the bottom edge splash: an impact crown, spray on ballistic arcs under gravity, and a short ripple.
   - Thunderstorm (period night): layered storm clouds lit from inside, heavy rain, and forked lightning. A strike has 1 to 4 return strokes, a cloud-lighting flash and an afterglow. Strikes come every 6 to 14 seconds.
   - Red sun (late, day and night): a red sun that fades in and out over the horizon, clouds backlit by the sun, and sand carried in gusts. At night the sun is a dimmer ember disc.
-  - Clear night and no data: gradient only.
+  - Clear night: gradient only.
+  - No data (v2.2): an overcast moor. Four rolling ridges recede into valley fog, a small tarn holds the pale sky, one wind-bent tree stands on the second ridge. Soft flat overcast with no sun, no rain and no red cast. Day and night variants share the same geometry; night uses dark ground with 22 faint stars above the cloud. Chosen from three proposals (`.planning/nodata-sky/`, approval recorded in `APPROVAL.md`). Physical geometry and parameters: `.planning/nodata-sky/math-A.md`. Motion is slow drift only: fog 1.5–5 pt/s, cloud 1 pt/s, star twinkle ±15%. Reduce Motion and Always-On show the frozen frame (a flag, not exactly t = 0: every drift at its t = 0 value and the twinkle at 1).
 - Red sky (late): a wine-to-ember gradient with a warm horizon glow. The day glow breathes slowly (opacity 0.30 to 0.40 over 8 s); Reduce Motion holds it at 0.35. The night scene is an oxblood-black gradient with a static glow. Palette: day top `#6B1A2E`, bottom `#C2452F`, glyph `#FFD27A`, button `#FFB27A`; night top `#12040A`, bottom `#4A0F1E`, glyph `#FFE0A8`, button `#FF9AA0`; button label `#1A0A0A`. White text is above 4.5:1 on the darkest stop.
 - Text is white (scene forced to dark appearance). The primary button uses the weather's tint with its label colour.
 - Palettes: fixed sRGB values per weather, from the iPhone spec section 4 (the designers chose them; the engineer delegated colour choice).
@@ -96,12 +97,14 @@ Rule (`PeriodSkyRule`, PeriodCore):
 - Ambient: rain (60 streaks, 120 on storms) at 30 fps, with splashes and beads; lightning on storms only; sand gusts and the sun fade in the red-sun scene; glint sweeps in the sunny scene.
 - Sunny glyph pulses slowly.
 - The numeral and glyph use content transitions on change.
+- No data: 30 fps drift for fog and cloud, breathing fog, the tarn cat's-paw and star twinkle. The timeline pauses while the scene is inactive. Reduce Motion, Always-On and the widget or watch static frame show the frozen frame (a flag: drifts at their t = 0 value, twinkle at 1).
 - Reduce Motion: no rain, no lightning, no sand, no glint sweeps, no fade cycle. Each scene keeps its static frame (sun, clouds, haze) and all text remains.
 
 ## Accessibility
 
 - Dynamic Type: text uses text styles; the numeral is fixed in size per platform and does not scale above the platform maximum (see the design specs for the cap).
 - VoiceOver: the hero is one element, e.g. `Day 12, Luteal, Clear night. Next period in 16 days.` Buttons keep text labels.
+- No data: white text over the centre band is 5.2:1 or better (band ceiling #656D7D; the computed day maximum is 5.43:1, and the night band is brighter-limited to 8.56:1 with stars capped at 0.25).
 - Contrast: white text on every palette is checked in the design specs (4.5:1 or better on mid stops). Increase Contrast: the design specs add a darker scrim.
 
 ## Cycle math (estimates, unchanged)
