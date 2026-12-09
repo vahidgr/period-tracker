@@ -7,6 +7,8 @@ import SwiftUI
 /// Strikes stop when the scene phase is not active, and the strike loop is cancelled with the view.
 struct ThunderstormScene: View {
     let palette: ForecastPalette
+    /// Non-nil selects the static frame: clouds at rest, the frozen rain, and no lightning or strike task.
+    let frozenAt: Date?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -15,11 +17,50 @@ struct ThunderstormScene: View {
 
     /// Explicit, so the scene keeps an internal `init(palette:)` despite its private state.
     /// A synthesized memberwise init would become private and break the `ForecastSky` call site.
-    init(palette: ForecastPalette) {
+    init(palette: ForecastPalette, frozenAt: Date? = nil) {
         self.palette = palette
+        self.frozenAt = frozenAt
     }
 
     var body: some View {
+        if frozenAt != nil {
+            frozenBody
+        } else {
+            liveBody
+        }
+    }
+
+    /// The static frame: the same three cloud layers at rest and the frozen rain, with no flash overlay.
+    /// Reads no scene phase, no Low Power Mode state and no timeline.
+    private var frozenBody: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let layers = ThunderCloudField.layers(in: size)
+            ZStack {
+                staticCloudLayer(layers, index: 0, size: size)
+                if !reduceMotion {
+                    RainScene(intensity: 1.0, frozenAt: frozenAt)
+                }
+                staticCloudLayer(layers, index: 1, size: size)
+                staticCloudLayer(layers, index: 2, size: size)
+            }
+            .frame(width: size.width, height: size.height)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// One cloud layer at rest, rasterised once by `ThunderCloudLayerView`. No timer and no drift offset.
+    @ViewBuilder
+    private func staticCloudLayer(_ layers: [ThunderCloudField.Layer], index: Int, size: CGSize) -> some View {
+        if let layer = layers.first(where: { $0.index == index }) {
+            ThunderCloudLayerView(billows: layer.billows, layer: index, size: size, palette: palette)
+                .equatable()
+                .frame(width: size.width, height: size.height, alignment: .top)
+        }
+    }
+
+    private var liveBody: some View {
         GeometryReader { proxy in
             let size = proxy.size
             let layers = ThunderCloudField.layers(in: size)

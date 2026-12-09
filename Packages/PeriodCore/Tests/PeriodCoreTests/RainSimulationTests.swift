@@ -204,4 +204,36 @@ import Testing
         #expect(RainSimulation.Configuration.forBounds(iPad, isDesktop: false) == .pad)
         #expect(RainSimulation.Configuration.forBounds(window, isDesktop: true) == .desktop)
     }
+
+    @Test func frozenFrameIsDeterministic() {
+        let config = RainSimulation.Configuration.phone
+        let first = RainSimulation.frozenFrame(intensity: 1, bounds: Self.phone, configuration: config)
+        let second = RainSimulation.frozenFrame(intensity: 1, bounds: Self.phone, configuration: config)
+        #expect(first == second)
+        #expect(!first.streaks.isEmpty)
+        #expect(first.elapsed > 0)
+    }
+
+    @Test func frozenFrameIsFullyRampedAndDiffersFromAnEarlyFrame() {
+        let config = RainSimulation.Configuration.phone
+        let frozen = RainSimulation.frozenFrame(intensity: 0.5, bounds: Self.phone, configuration: config)
+        #expect(frozen.emergence == 1)
+        var early = RainSimulation(seed: RainSimulation.frozenSeed, configuration: config)
+        run(&early, seconds: 0.5, intensity: 0.5)
+        #expect(early != frozen)
+    }
+
+    @Test func frozenFrameWithZeroIntensityHasNoDrops() {
+        let frozen = RainSimulation.frozenFrame(intensity: 0, bounds: Self.phone, configuration: .phone)
+        #expect(frozen.streaks.isEmpty)
+        #expect(frozen.sprays.isEmpty)
+        #expect(frozen.impacts.isEmpty)
+    }
+
+    @Test func frozenFrameWithEmptyBoundsIsStillEmpty() {
+        let empty = RainSimulation.Bounds(width: 0, height: 844)
+        let frozen = RainSimulation.frozenFrame(intensity: 1, bounds: empty, configuration: .phone)
+        #expect(frozen.streaks.isEmpty)
+        #expect(frozen.elapsed == 0)
+    }
 }
