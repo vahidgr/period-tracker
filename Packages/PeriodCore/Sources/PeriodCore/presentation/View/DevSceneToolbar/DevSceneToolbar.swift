@@ -40,25 +40,11 @@ public struct DevSceneOverride: Equatable, Sendable {
         time.fixedHour ?? live
     }
 
-    /// Status for the scene. `live` keeps the logged status.
+    /// Status for the scene. `live` keeps the logged status. Any other cycle pick shows the status that
+    /// `CycleCalculator` computes for the log that pick writes, so the screen and the saved log always agree.
     public func status(live: CycleStatus?, now: Date, calendar: Calendar) -> CycleStatus? {
-        let day = calendar.startOfDay(for: now)
-        func fake(cycleDay: Int, phase: CyclePhase, daysUntil: Int) -> CycleStatus {
-            CycleStatus(
-                cycleDay: cycleDay,
-                phase: phase,
-                cycleLength: 28,
-                nextPeriodStart: calendar.date(byAdding: .day, value: daysUntil, to: day) ?? day,
-                daysUntilNextPeriod: daysUntil
-            )
-        }
-        switch cycle {
-        case .live: return live
-        case .period: return fake(cycleDay: 2, phase: .menstrual, daysUntil: 26)
-        case .noPeriod: return fake(cycleDay: 12, phase: .follicular, daysUntil: 16)
-        case .late: return fake(cycleDay: 28, phase: .luteal, daysUntil: -3)
-        case .noData: return nil
-        }
+        guard let log = DevCycleFixture.log(for: cycle, now: now, calendar: calendar) else { return live }
+        return CycleCalculator.status(for: log, on: now, calendar: calendar)
     }
 
     /// Whether the primary button shows as logged today.
@@ -76,10 +62,52 @@ public struct DevSceneOverride: Equatable, Sendable {
     }
 }
 
+/// The log a DEBUG cycle pick writes. Each shape is a list of period starts whose computed status is the one named.
+enum DevCycleFixture {
+    /// The log for `cycle`, or `nil` for `.live` (which writes nothing). `.noData` is an empty log.
+    static func log(for cycle: DevSceneOverride.Cycle, now: Date, calendar: Calendar) -> PeriodLog? {
+        let shape: (cycleDay: Int, cycleLength: Int)
+        switch cycle {
+        case .live:
+            return nil
+        case .noData:
+            return PeriodLog()
+        case .period:
+            shape = (cycleDay: 2, cycleLength: 28)
+        case .noPeriod:
+            // Cycle day 12 is follicular only in a cycle of 32 days or more (ovulation at length minus 14).
+            shape = (cycleDay: 12, cycleLength: 34)
+        case .late:
+            // Expected start is 3 days past: cycle length minus (cycle day minus 1) is -3.
+            shape = (cycleDay: 28, cycleLength: 24)
+        }
+        let today = calendar.startOfDay(for: now)
+        let lastStart = calendar.date(byAdding: .day, value: -(shape.cycleDay - 1), to: today) ?? today
+        let previousStart = calendar.date(byAdding: .day, value: -shape.cycleLength, to: lastStart) ?? lastStart
+        return PeriodLog(starts: [previousStart, lastStart])
+    }
+}
+
 #if !os(watchOS)
 /// The toolbar that sets the override. Shown on iPhone, iPad, and Mac; Apple Watch has no toolbar.
 struct DevSceneToolbarContent: ToolbarContent {
     @Binding var override: DevSceneOverride
+    /// Called when the Cycle picker changes. Writes the pick's log, or restores the saved log for Live.
+    var onCycle: (DevSceneOverride.Cycle) -> Void
+    /// Called once per Reset to restore a log left over from an earlier cycle pick.
+    var onReset: () -> Void
+
+    /// Cycle selection that also calls `onCycle`. Reset does not use this binding, so each user action restores once.
+    private var cycleSelection: Binding<DevSceneOverride.Cycle> {
+        let binding = $override
+        return Binding(
+            get: { binding.wrappedValue.cycle },
+            set: { newValue in
+                binding.wrappedValue.cycle = newValue
+                onCycle(newValue)
+            }
+        )
+    }
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
@@ -91,7 +119,7 @@ struct DevSceneToolbarContent: ToolbarContent {
                 Label("Time: \(override.time.label)", systemImage: "clock")
             }
             Menu {
-                Picker("Cycle", selection: $override.cycle) {
+                Picker("Cycle", selection: cycleSelection) {
                     ForEach(DevSceneOverride.Cycle.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
             } label: {
@@ -104,7 +132,10 @@ struct DevSceneToolbarContent: ToolbarContent {
             } label: {
                 Label("State: \(override.notice.label)", systemImage: "exclamationmark.bubble")
             }
-            Button("Reset") { override = DevSceneOverride() }
+            Button("Reset") {
+                override = DevSceneOverride()
+                onReset()
+            }
         }
     }
 }

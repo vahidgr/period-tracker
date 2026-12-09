@@ -27,7 +27,13 @@ public struct CycleSummaryView: View {
         .preferredColorScheme(.dark)
         .foregroundStyle(.white)
         #if DEBUG && !os(watchOS)
-        .toolbar { DevSceneToolbarContent(override: $dev) }
+        .toolbar {
+            DevSceneToolbarContent(
+                override: $dev,
+                onCycle: { model.applyDevCycle($0) },
+                onReset: { model.restoreDevLog() }
+            )
+        }
         #endif
     }
 

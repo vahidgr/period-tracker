@@ -121,7 +121,10 @@ public final class PeriodTrackerModel {
         try? companion?.send(snapshot)
     }
 
-    private func persist() {
+    /// Saves the current log as changed now, then sends it to the companion and syncs. Returns `false` when the save
+    /// failed; the failure is logged.
+    @discardableResult
+    private func persist() -> Bool {
         let snapshot = PeriodLogSnapshot(log: log, updatedAt: now())
         do {
             try repository.save(snapshot)
@@ -129,11 +132,64 @@ public final class PeriodTrackerModel {
         } catch {
             observability.logError(event: "viewModel.save.failed", message: error.localizedDescription)
             errorMessage = "Could not save. Try again."
-            return
+            return false
         }
         sendCompanion(snapshot)
         if synchronizer != nil {
             Task { await synchronize() }
         }
+        return true
     }
+
+    #if DEBUG
+    /// DEBUG only: makes the saved log match a cycle pick from the dev toolbar. `.live` restores the log from before
+    /// the first non-Live pick. Other picks write through `persist()`, the same path as a logged start, so they sync.
+    func applyDevCycle(_ cycle: DevSceneOverride.Cycle) {
+        guard let target = DevCycleFixture.log(for: cycle, now: now(), calendar: calendar) else {
+            restoreDevLog()
+            return
+        }
+        guard prepareDevBackup() else { return }
+        log = target
+        persist()
+    }
+
+    /// DEBUG only: restores the log saved before the first dev cycle pick, then deletes that backup. Does nothing
+    /// when there is no backup. A failed restore is logged and the backup is kept for the next attempt.
+    func restoreDevLog() {
+        let backup = devBackup
+        guard backup.exists else { return }
+        do {
+            log = try backup.load()
+        } catch {
+            observability.logError(event: "devCycle.restore.failed", message: error.localizedDescription)
+            return
+        }
+        guard persist() else { return }
+        do {
+            try backup.delete()
+        } catch {
+            observability.logError(event: "devCycle.backup.delete.failed", message: error.localizedDescription)
+        }
+    }
+
+    /// Keeps the log from before the first dev pick. Returns `false` when it cannot be read, so the saved log is not
+    /// overwritten without a backup.
+    private func prepareDevBackup() -> Bool {
+        let backup = devBackup
+        guard !backup.exists else { return true }
+        do {
+            try backup.save(try repository.loadSnapshot().log)
+            return true
+        } catch {
+            observability.logError(event: "devCycle.backup.failed", message: error.localizedDescription)
+            errorMessage = "Could not save. Try again."
+            return false
+        }
+    }
+
+    private var devBackup: DevLogBackupStore {
+        DevLogBackupStore(repositoryURL: repository.fileURL)
+    }
+    #endif
 }
