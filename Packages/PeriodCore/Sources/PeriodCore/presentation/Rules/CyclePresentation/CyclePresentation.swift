@@ -27,6 +27,24 @@ public enum CyclePresentation {
         }
     }
 
+    /// The only text the Apple Watch shows over the sky: days since the period started (period days), days until the
+    /// next period (other days), or days late. Nil when nothing is logged.
+    public static func watchDayCountText(for status: CycleStatus?) -> String? {
+        guard let status else { return nil }
+        let days = status.daysUntilNextPeriod
+        if days < 0 {
+            return "\(dayPhrase(-days)) late"
+        }
+        if status.phase == .menstrual {
+            return "\(dayPhrase(max(status.cycleDay - 1, 0))) since period"
+        }
+        return "\(dayPhrase(days)) until period"
+    }
+
+    private static func dayPhrase(_ count: Int) -> String {
+        count == 1 ? "1 day" : "\(count) days"
+    }
+
     /// The accent for each phase. Every phase has its own accent.
     public static func accent(for phase: CyclePhase) -> PhaseAccent {
         switch phase {
