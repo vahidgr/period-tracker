@@ -1,6 +1,6 @@
 # Period Tracker — UI specification
 
-Status: v2.0 (Forecast redesign). The screen is the weather. Replaces the v1.x cycle-ring design. The detailed per-platform designs are in [design/](design/): [iPhone and iPad](design/iphone-forecast.md), [Mac](design/mac-forecast.md), [Watch](design/watch-forecast.md). Where those files differ from this summary, this file governs; the boundary below was reconciled across all three.
+Status: v2.1 (adds period-only sky widgets and Watch). Status v2.0 (Forecast redesign). The screen is the weather. Replaces the v1.x cycle-ring design. The detailed per-platform designs are in [design/](design/): [iPhone and iPad](design/iphone-forecast.md), [Mac](design/mac-forecast.md), [Watch](design/watch-forecast.md). Where those files differ from this summary, this file governs; the boundary below was reconciled across all three.
 
 Physical reference for the ForecastSky scenes: [design/forecast-sky-physics.md](design/forecast-sky-physics.md).
 
@@ -32,7 +32,8 @@ Implemented in `WeatherCondition` (PeriodCore), tested.
 | Main screen (`CycleSummaryView`) | iPhone, iPad | Single screen: hero (weather symbol, DAY, cycle day, phase · weather, next-period line), actions, error, disclaimer. |
 | Main screen | Mac | Same stack in a 360×460 default window (minimum 300×400). Keyboard and menu commands, see Mac spec. |
 | Main screen | Apple Watch | Two vertical pages. Page 1: weather hero and disclaimer. Page 2: the two actions. |
-| Widget (`PeriodWidget`) | iPhone/iPad, Mac | Unchanged from v1.2 in this release (ring). Redesign is a later step. |
+| Widget (`PeriodWidget`) | iPhone/iPad, Mac | Period-only sky (section "Widgets and Watch: period-only sky"). |
+| Watch app (`PeriodWatchApp`) | Apple Watch | Period-only sky page (same section). Replaces the shared `CycleSummaryView` on Watch. |
 
 Shared across platforms: the weather rule, the palettes, the forecast wording, the view model, the cycle math, the storage format (`period-log.json`).
 
@@ -63,6 +64,28 @@ Different per platform: window and paging, font sizes, glyph and numeral sizes, 
 
 On Watch, items 1–4 and 6–8 minus the buttons are on page 1; the buttons are on page 2.
 
+## Widgets and Watch: period-only sky (v2.1)
+
+Applies to the Home Screen and Lock Screen widget (`PeriodWidgets`) and the Apple Watch app. The iPhone, iPad, and Mac main screen is unchanged.
+
+Rule (`PeriodSkyRule`, PeriodCore):
+
+| Cycle | Visual | Text |
+|---|---|---|
+| Period day (`menstrual`, cycle days 1–5), day 06:00–17:59 | Rain scene | `Day N` (N = cycle day, 1–5) |
+| Period day, night 18:00–05:59 | Thunderstorm scene | `Day N` |
+| Any other phase, or nothing logged | None: no scene, no text | None |
+
+- Engineer decision: the detail reads `Day N` (1-based), matching the app's day numbering.
+- Widget: a static frame per timeline entry (WidgetKit does not animate). Entries at 00:00, 06:00, and 18:00 so the day/night scene changes on time.
+- Watch: the live scene with the same rule. Under Always-On (`isLuminanceReduced`) or Reduce Motion the scene is a static frame.
+- Scenes are shared through PeriodCore's public `PeriodWeatherSky`; no copy in the widget or watch target.
+- Per-platform layout, not Mac-specific: widget families as today (system small, system medium on Mac; plus accessory rectangular on iPhone/iPad). Watch: a single page.
+- The watch log syncs through CloudKit (see Data and sharing). Until the first sync completes, the watch shows what it last saved.
+- Localization: `Day N` text is English in this increment, matching the existing app's strings. Translation to the 14 supported languages is an open item.
+- Acceptance: period day shows the scene and `Day N`; non-period day and no data show nothing; widget entries change at 06:00 and 18:00; Reduce Motion shows a still frame; text is not colour-only.
+- Sync acceptance: a period logged on the iPhone appears on the Watch after sync; an undo on either device removes the entry on the other; a mismatch is logged and fixed.
+
 ## Motion
 
 - Ambient: rain (60 streaks, 120 on storms) at 30 fps, with splashes and beads; lightning on storms only; sand gusts and the sun fade in the red-sun scene; glint sweeps in the sunny scene.
@@ -84,8 +107,14 @@ On Watch, items 1–4 and 6–8 minus the buttons are on page 1; the buttons are
 
 ## Data and sharing (unchanged)
 
-- File `period-log.json`, App Group `group.devplaceholder.period-tracker` on iPhone, iPad, and Mac.
-- Watch keeps its own file. Sync is not in v2.
+- File `period-log.json`, App Group `group.vahidghanbarpour.periodtracker` (matches the entitlements of the iPhone app, widget, and Watch app) on iPhone, iPad, and Mac.
+- `period-log.json` holds a snapshot: the log plus `updatedAt`, the time it last changed. A file from before this change (a bare log) loads with its file modification date as `updatedAt`.
+- Devices: iPhone, iPad, and Mac share the App Group file. The widget reads the same file. The Watch keeps its own file in its app sandbox.
+- Sync (CloudKit, private database, container `iCloud.com.vahidghanbarpour.periodtracker`): one record `PeriodLogSnapshot` named `period-log` holds the snapshot. Each device syncs on launch, when the app becomes active, and after each change. The Watch syncs on launch and when it becomes active.
+- Rule: the newer snapshot wins as a whole, so an undo on one device removes the entry everywhere. Equal timestamps with different logs: the remote copy wins, so every device converges.
+- Mismatch: every mismatch is logged (`sync.mismatch`) before it is fixed. After the fix both copies are read back and compared; a copy that still differs is logged (`sync.verify.failed`). Every sync failure is logged. No sync error is shown to the user in this increment; the device keeps its own log until the next attempt.
+- Known limit: if two devices change the log while offline, the older change is lost when they sync.
+- Without iCloud (signed out or unavailable), each device works on its own log and syncs once iCloud is available.
 
 ## Acceptance criteria
 

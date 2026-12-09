@@ -1,10 +1,11 @@
 import Foundation
 
-/// Stores the period log as a JSON file. Shared by app, watch, and widget
+/// Stores the period log as a JSON snapshot (log plus last-change time). Shared by app, watch, and widget
 /// when they point at the same App Group container.
 public struct PeriodLogRepository: Sendable {
     /// App Group shared by the iOS app, its widget, and the macOS app.
-    public static let appGroupID = "group.devplaceholder.period-tracker"
+    /// Must match the `com.apple.security.application-groups` entitlement of each target.
+    public static let appGroupID = "group.vahidghanbarpour.periodtracker"
 
     public let fileURL: URL
     private let observability: any ObservabilityService
@@ -33,21 +34,38 @@ public struct PeriodLogRepository: Sendable {
         return support.appendingPathComponent("period-log.json")
     }
 
-    /// Returns an empty log when no file exists yet.
+    /// Returns the log only. See `loadSnapshot()`.
     public func load() throws -> PeriodLog {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return PeriodLog() }
+        try loadSnapshot().log
+    }
+
+    /// Returns an empty snapshot when no file exists yet. A legacy file that holds a bare log has no timestamp, so
+    /// its file modification date is used instead.
+    public func loadSnapshot() throws -> PeriodLogSnapshot {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return .empty }
         do {
             let data = try Data(contentsOf: fileURL)
-            return try JSONDecoder().decode(PeriodLog.self, from: data)
+            let decoder = JSONDecoder()
+            if let snapshot = try? decoder.decode(PeriodLogSnapshot.self, from: data) {
+                return snapshot
+            }
+            let log = try decoder.decode(PeriodLog.self, from: data)
+            let modified = try? fileURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            return PeriodLogSnapshot(log: log, updatedAt: modified ?? .distantPast)
         } catch {
             observability.logError(event: "repository.load.failed", message: error.localizedDescription)
             throw error
         }
     }
 
+    /// Saves the log as changed now.
     public func save(_ log: PeriodLog) throws {
+        try save(PeriodLogSnapshot(log: log, updatedAt: Date()))
+    }
+
+    public func save(_ snapshot: PeriodLogSnapshot) throws {
         do {
-            let data = try JSONEncoder().encode(log)
+            let data = try JSONEncoder().encode(snapshot)
             try FileManager.default.createDirectory(
                 at: fileURL.deletingLastPathComponent(),
                 withIntermediateDirectories: true

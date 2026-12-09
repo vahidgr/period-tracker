@@ -133,6 +133,23 @@ struct RainSimulation: Equatable, Sendable {
         value.isNaN ? 0 : min(max(value, 0), 1)
     }
 
+    /// Seed for the static rain frame used by frozen scenes (widgets, Reduce Motion stills). Fixed, so the frame is
+    /// the same on every render.
+    static let frozenSeed: UInt64 = 0x5EED_F2A1_0000_0001
+    /// Simulated seconds advanced before a frozen frame is taken: past `rampDuration`, so the rain is at full strength.
+    static let frozenWarmUp = 2.0
+
+    /// A fixed, deterministic rain frame: the same seed, warm-up and step size every time, so the same inputs always
+    /// produce the same drops, beads and splashes. No clock is read.
+    static func frozenFrame(intensity: Double, bounds: Bounds, configuration: Configuration) -> RainSimulation {
+        var rain = RainSimulation(seed: frozenSeed, configuration: configuration)
+        let frameTime = 1.0 / 30
+        for _ in 0..<Int((frozenWarmUp / frameTime).rounded()) {
+            rain.step(dt: frameTime, intensity: intensity, bounds: bounds)
+        }
+        return rain
+    }
+
     /// 0 to 1 over `rampDuration`, eased in, so rain starts gently when the scene appears.
     var emergence: Double {
         let progress = min(max(elapsed / Self.rampDuration, 0), 1)
