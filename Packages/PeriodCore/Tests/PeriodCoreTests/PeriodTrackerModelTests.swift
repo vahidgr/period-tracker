@@ -4,12 +4,11 @@ import Testing
 
 @MainActor
 @Suite struct PeriodTrackerModelTests {
+    let temporary = TemporaryFolders()
     let calendar = Calendar(identifier: .gregorian)
 
     func temporaryRepository() -> PeriodLogRepository {
-        PeriodLogRepository(fileURL: FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathComponent("period-log.json"))
+        PeriodLogRepository(fileURL: temporary.fileURL())
     }
 
     nonisolated func day(_ d: Int) -> Date {
@@ -92,9 +91,7 @@ import Testing
     @Test func failedSaveLogsSaveFailure() throws {
         let observability = RecordingObservabilityService()
         // A regular file where the parent directory should be makes the save fail; the load still succeeds.
-        let blocker = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathComponent("blocker")
+        let blocker = temporary.fileURL(named: "blocker")
         try FileManager.default.createDirectory(at: blocker.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("blocker".utf8).write(to: blocker)
         let repository = PeriodLogRepository(fileURL: blocker.appendingPathComponent("period-log.json"))

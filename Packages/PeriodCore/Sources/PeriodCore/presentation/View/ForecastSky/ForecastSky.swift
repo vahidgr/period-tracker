@@ -59,6 +59,13 @@ extension WeatherCondition {
 struct ForecastSky: View {
     let condition: WeatherCondition
     let isNight: Bool
+    /// Non-nil draws every scene as one static frame (Apple Watch Always-On, spec v2.2). Use `frozenAt(alwaysOn:date:)`.
+    var frozenAt: Date?
+
+    /// The frame date for a sky: set only while Always-On is on, so the sky stays still on the Watch.
+    static func frozenAt(alwaysOn: Bool, date: Date) -> Date? {
+        alwaysOn ? date : nil
+    }
 
     /// The scene layer drawn over the gradient for a condition. Pure, so the mapping is unit-tested.
     enum Layer: Hashable {
@@ -94,15 +101,15 @@ struct ForecastSky: View {
     private func scene(palette: ForecastPalette) -> some View {
         switch Self.layer(for: condition) {
         case .sunny:
-            SunnyScene(palette: palette)
+            SunnyScene(palette: palette, frozenAt: frozenAt)
         case .rain:
-            RainScene(intensity: 0.5)
+            RainScene(intensity: 0.5, frozenAt: frozenAt)
         case .thunderstorm:
-            ThunderstormScene(palette: palette)
+            ThunderstormScene(palette: palette, frozenAt: frozenAt)
         case .redSun:
-            RedSunScene(palette: palette, isNight: condition == .redSkyNight)
+            RedSunScene(palette: palette, isNight: condition == .redSkyNight, frozenAt: frozenAt)
         case .noDataMoor:
-            NoDataMoorScene(isNight: isNight)
+            NoDataMoorScene(isNight: isNight, frozenAt: frozenAt)
         case .none:
             EmptyView()
         }

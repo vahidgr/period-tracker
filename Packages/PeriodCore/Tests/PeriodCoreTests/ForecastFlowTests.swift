@@ -5,6 +5,7 @@ import Testing
 /// End-to-end: the user logs a period, the day passes, and undo runs. The weather follows the real model at each step.
 @MainActor
 @Suite struct ForecastFlowTests {
+    let temporary = TemporaryFolders()
     final class Clock: @unchecked Sendable {
         var date: Date
         init(_ date: Date) { self.date = date }
@@ -18,9 +19,7 @@ import Testing
 
     @Test func weatherFollowsLoggingAndUndoThroughTheModel() throws {
         let clock = Clock(at(day: 5, hour: 10))
-        let repository = PeriodLogRepository(fileURL: FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathComponent("period-log.json"))
+        let repository = PeriodLogRepository(fileURL: temporary.fileURL())
         let model = PeriodTrackerModel(repository: repository, calendar: calendar, now: { clock.date })
 
         // Nothing logged: no data at any hour.

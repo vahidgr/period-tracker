@@ -7,14 +7,19 @@ import SwiftUI
 /// Reduce Motion draws one still frame: the sun, bloom, streak, ghosts and veil, with no glints and no ray rotation.
 struct SunnyScene: View {
     let palette: ForecastPalette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Non-nil selects the static frame (Always-On): no timeline, no moving glints, rays or corona pulse.
+    let frozenAt: Date?
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// Reduce Motion, or a static frame, stops all motion.
+    private var reduceMotion: Bool { systemReduceMotion || frozenAt != nil }
     private let glints: [SunnyGlint]
     private let rays: [SunnyRay]
     private let ghosts: [SunnyFlareGhost]
 
     /// The layout is fixed by `seed`, so every appearance of the scene looks the same.
-    init(palette: ForecastPalette, seed: UInt64 = 0x53_554E_4E59) {
+    init(palette: ForecastPalette, frozenAt: Date? = nil, seed: UInt64 = 0x53_554E_4E59) {
         self.palette = palette
+        self.frozenAt = frozenAt
         glints = SunnyGlintLayout.glints(seed: seed, count: 10)
         rays = SunnyOptics.rays(seed: seed, count: 7)
         ghosts = SunnyFlares.ghosts(seed: seed)

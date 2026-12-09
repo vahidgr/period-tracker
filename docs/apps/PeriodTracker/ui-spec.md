@@ -142,6 +142,7 @@ Rule (`PeriodSkyRule`, PeriodCore):
 - Cycle (v2.2): Live, Period, No period, Late (shows the red sky), No data. Each pick other than Live writes a matching log to the saved log, so it syncs to the Watch (engineer decision, 2026-12-09). Each writes a log whose computed status matches the screen override: Period is cycle day 2 (phase menstrual), No period is cycle day 12 (follicular), Late is 3 days past the expected start, No data is an empty log. The coder verifies these with `CycleCalculator`. Live restores the log as it was before the first Cycle pick (engineer-approved default: none of the user's data is lost).
 - State: Normal, Logged today, Save error, Load error. Screen only.
 - Reset returns Time, State and Cycle to live values, and restores the log as above.
+- After a relaunch the toolbar shows Live while the saved log still holds the last pick. Press Live or Reset to restore the pre-pick log (known limitation, v2.2).
 
 Release builds do not include this code. Apple Watch has no toolbar in this version; the Watch shows whatever the saved log produces.
 
@@ -158,3 +159,6 @@ Release builds do not include this code. Apple Watch has no toolbar in this vers
 3. Lightning and rain are built for the main screen only; the widget is unchanged.
 4. Mac: confirm the Mac-only features in the Mac spec (keyboard, menu command).
 5. Watch fit at 41 mm: the Watch spec's page layout must be checked on device.
+6. Debug picks and CloudKit: a DEBUG build writes its fake log to the shared CloudKit copy. Confirm whether DEBUG uses the release container. If it does, a dev build on a real iCloud account can overwrite the user's remote log, and the only backup is on the device.
+7. Debug Live/Reset: real starts logged while a pick is active are discarded when the pre-pick log is restored. Choose: keep the current behaviour and document it, or merge the starts logged since the pick.
+8. Localization: the Watch and DEBUG strings, and the save-error message, are English literals. The repository has no Localization module yet, so these wait for one (architecture.md requires it for every view string).
