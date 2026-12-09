@@ -18,7 +18,7 @@ struct SunnyRay: Equatable, Sendable {
     let strength: Double
 }
 
-/// A lens ghost: a disc with a chromatic rim, placed on the line from the sun toward a frame corner.
+/// A lens ghost: a disc with a chromatic rim, placed on the optical axis, the line through the frame centre and the sun.
 struct SunnyFlareGhost: Equatable, Sendable {
     /// Centre in unit space.
     let centre: SunnyPoint
@@ -114,10 +114,10 @@ enum SunnyOptics {
     }
 }
 
-/// Lens ghosts. Each chain runs from the sun toward a frame corner, so the ghosts sit on the top and right edges
-/// where the text band does not reach.
+/// Lens ghosts. Each chain runs from the sun toward a frame corner on the optical axis, the line through the frame
+/// centre (0.5, 0.5) and the sun (0.9, 0.1), which is x + y = 1. Both targets lie on that line, so every ghost does.
 enum SunnyFlares {
-    static let chainTargets: [SunnyPoint] = [SunnyPoint(x: 0, y: 0), SunnyPoint(x: 1, y: 1)]
+    static let chainTargets: [SunnyPoint] = [SunnyPoint(x: 1, y: 0), SunnyPoint(x: 0, y: 1)]
     /// Positions along each chain: 0 is the sun, 1 is the corner.
     static let chainSteps: [Double] = [0.22, 0.44, 0.66, 0.88]
 

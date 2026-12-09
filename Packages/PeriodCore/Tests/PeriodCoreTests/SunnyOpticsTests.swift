@@ -156,27 +156,71 @@ private func approximately(_ value: Double, _ target: Double, tolerance: Double 
         #expect(approximately(SunnyOptics.coronaPulse(time: 3, reduceMotion: true), 1))
     }
 
-    @Test func lensGhostsSitOnScreenAndKeepMostOfTheirLightOutsideTheBand() {
+    @Test func lensGhostsSitOnScreenAndKeepTheirLightOutsideTheBand() {
         let ghosts = SunnyFlares.ghosts(seed: 2)
         #expect(ghosts.count == SunnyFlares.chainTargets.count * SunnyFlares.chainSteps.count)
         #expect(ghosts == SunnyFlares.ghosts(seed: 2))
         var outside = 0
-        var dimmed = 0
+        var inBandCount = 0
+        var inBandUncapped = 0
+        var outsideDimmed = 0
         for ghost in ghosts {
-            if !((0...1).contains(ghost.centre.x) && (0...1).contains(ghost.centre.y)) { outside += 1 }
-            if SunnyFlares.alpha(of: ghost) < 0.5 * ghost.strength { dimmed += 1 }
+            let c = ghost.centre
+            let inBand = (SunnyLegibility.bandLow...SunnyLegibility.bandHigh).contains(c.x)
+                && (SunnyLegibility.bandLow...SunnyLegibility.bandHigh).contains(c.y)
+            if !((0...1).contains(c.x) && (0...1).contains(c.y)) { outside += 1 }
+            if inBand {
+                inBandCount += 1
+                if SunnyFlares.alpha(of: ghost) > SunnyLegibility.centreLiftCap + 1e-9 { inBandUncapped += 1 }
+            } else if SunnyFlares.alpha(of: ghost) < 0.5 * ghost.strength {
+                outsideDimmed += 1
+            }
         }
         #expect(outside == 0)
-        #expect(dimmed == 0)
+        #expect(outsideDimmed == 0)
+        #expect(inBandCount > 0)
+        #expect(inBandUncapped == 0)
+    }
+
+    /// Signed cross product of (point - sun) and (frame centre - sun). Zero when the point lies on the optical axis.
+    private func offAxis(_ point: SunnyPoint) -> Double {
+        let sun = SunnyOptics.sunUnit
+        let centre = SunnyPoint(x: 0.5, y: 0.5)
+        return (point.x - sun.x) * (centre.y - sun.y) - (point.y - sun.y) * (centre.x - sun.x)
+    }
+
+    @Test func everyLensGhostLiesOnTheOpticalAxisThroughTheCentreAndTheSun() {
+        for target in SunnyFlares.chainTargets {
+            #expect(approximately(offAxis(target), 0, tolerance: 1e-12))
+        }
+        for ghost in SunnyFlares.ghosts(seed: 2) {
+            #expect(approximately(offAxis(ghost.centre), 0, tolerance: 1e-12))
+        }
+        for ghost in SunnyFlares.ghosts(seed: 99) {
+            #expect(approximately(offAxis(ghost.centre), 0, tolerance: 1e-12))
+        }
+    }
+
+    @Test func offAxisGhostFailsTheAxisCheck() {
+        let stray = SunnyFlareGhost(centre: SunnyPoint(x: 0, y: 0), radius: 0.03, strength: 0.5)
+        #expect(abs(offAxis(stray.centre)) > 0.01)
     }
 
     @Test func firstChainGhostLiesOnTheLineFromTheSunToItsCorner() {
         let first = SunnyFlares.ghosts(seed: 2)[0]
+        let target = SunnyFlares.chainTargets[0]
         let step = SunnyFlares.chainSteps[0]
-        let expectedX = SunnyOptics.sunUnit.x + step * (0 - SunnyOptics.sunUnit.x)
-        let expectedY = SunnyOptics.sunUnit.y + step * (0 - SunnyOptics.sunUnit.y)
+        let expectedX = SunnyOptics.sunUnit.x + step * (target.x - SunnyOptics.sunUnit.x)
+        let expectedY = SunnyOptics.sunUnit.y + step * (target.y - SunnyOptics.sunUnit.y)
         #expect(approximately(first.centre.x, expectedX))
         #expect(approximately(first.centre.y, expectedY))
+    }
+
+    @Test func ghostSizesAndStrengthsStayInTheirRanges() {
+        for ghost in SunnyFlares.ghosts(seed: 2) {
+            #expect((0.02...0.04).contains(ghost.radius))
+            #expect((0.3...0.6).contains(ghost.strength))
+        }
     }
 
     @Test func ghostInsideTheBandIsCutToTheCentreCap() {

@@ -2,6 +2,8 @@
 
 Status: v2.0 (Forecast redesign). The screen is the weather. Replaces the v1.x cycle-ring design. The detailed per-platform designs are in [design/](design/): [iPhone and iPad](design/iphone-forecast.md), [Mac](design/mac-forecast.md), [Watch](design/watch-forecast.md). Where those files differ from this summary, this file governs; the boundary below was reconciled across all three.
 
+Physical reference for the ForecastSky scenes: [design/forecast-sky-physics.md](design/forecast-sky-physics.md).
+
 ## Principle
 
 One screen per platform. The screen shows the cycle as weather: where the user is in their cycle and what the next period looks like, at a glance. One tap logs a period start.

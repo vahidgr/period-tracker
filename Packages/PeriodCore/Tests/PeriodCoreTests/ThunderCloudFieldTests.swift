@@ -101,4 +101,61 @@ import Testing
         #expect(ThunderNoise.value(x: 0, y: .infinity, seed: 1) == 0.5)
         #expect(ThunderNoise.fbm(x: 1, y: 1, seed: 1, octaves: 0) == 0.5)
     }
+
+    @Test func quinticFadeHitsItsEndpointsAndMidpoint() {
+        #expect(ThunderNoise.fade(0) == 0)
+        #expect(ThunderNoise.fade(0.5) == 0.5)
+        #expect(ThunderNoise.fade(1) == 1)
+    }
+
+    @Test func quinticFadeClampsOutsideTheUnitInterval() {
+        #expect(ThunderNoise.fade(-3) == 0)
+        #expect(ThunderNoise.fade(4) == 1)
+    }
+
+    @Test func quinticFadeMatchesThePerlinPolynomial() {
+        for step in 0...20 {
+            let t = Double(step) / 20
+            let expected = 6 * t * t * t * t * t - 15 * t * t * t * t + 10 * t * t * t
+            #expect(abs(ThunderNoise.fade(t) - expected) < 1e-12)
+        }
+    }
+
+    @Test func quinticFadeIsMonotonicOnTheUnitInterval() {
+        var previous = -1.0
+        for step in 0...1000 {
+            let value = ThunderNoise.fade(Double(step) / 1000)
+            #expect(value >= previous)
+            previous = value
+        }
+    }
+
+    @Test func quinticFadeHasZeroFirstDerivativeAtBothEndpoints() {
+        // Forward difference at 0 and backward difference at 1. For the quintic these are O(h^2), so they vanish.
+        let h = 1e-4
+        #expect(abs(ThunderNoise.fade(h) - ThunderNoise.fade(0)) / h < 1e-3)
+        #expect(abs(ThunderNoise.fade(1) - ThunderNoise.fade(1 - h)) / h < 1e-3)
+    }
+
+    @Test func quinticFadeHasZeroSecondDerivativeAtBothEndpoints() {
+        // Second differences over h^2. For the quintic they are O(h), so they vanish. The cubic it replaced gives 6.
+        let h = 1e-4
+        let atZero = (ThunderNoise.fade(2 * h) - 2 * ThunderNoise.fade(h) + ThunderNoise.fade(0)) / (h * h)
+        let atOne = (ThunderNoise.fade(1) - 2 * ThunderNoise.fade(1 - h) + ThunderNoise.fade(1 - 2 * h)) / (h * h)
+        #expect(abs(atZero) < 0.05)
+        #expect(abs(atOne) < 0.05)
+    }
+
+    @Test func valueNoiseStaysWithinRangeAcrossLatticeBoundaries() {
+        // Dense sampling around integer lattice lines, where the fade changes cell.
+        for seed in [UInt64(3), 0xFFFF_FFFF] {
+            for ix in -3...3 {
+                for step in 0...50 {
+                    let x = Double(ix) + Double(step) / 50
+                    let value = ThunderNoise.value(x: x, y: Double(ix) * 0.5 + 0.02, seed: seed)
+                    #expect(value >= 0 && value <= 1)
+                }
+            }
+        }
+    }
 }
