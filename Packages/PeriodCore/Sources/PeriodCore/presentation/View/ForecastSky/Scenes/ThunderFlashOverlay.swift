@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The lightning itself: a violet-blue sky cast, the cloud lit from inside along its billows, a bloom where the
 /// channel leaves the cloud, the faint stepped leader, and each return stroke with a blurred glow and a bright core.
-/// It exists only while a strike runs, so its 30 fps timeline runs only for that moment.
+/// It exists only while a strike runs, so its display-rate timeline runs only for that moment.
 struct ThunderFlashOverlay: View {
     /// A running strike. The bolt Paths are built once, when the strike starts, not on every frame.
     struct Flash {
@@ -49,7 +49,7 @@ struct ThunderFlashOverlay: View {
     let layers: [ThunderCloudField.Layer]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+        TimelineView(.animation) { timeline in
             Canvas { context, size in
                 Self.paint(flash, now: timeline.date, layers: layers, size: size, into: &context)
             }

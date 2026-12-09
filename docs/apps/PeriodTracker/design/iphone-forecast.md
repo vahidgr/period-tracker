@@ -97,7 +97,7 @@ Accent: the accent is the glyph and the button tint only. Text is always white, 
 | A1 | Sky blend (day to night) | minute tick inside the 05:30 to 06:30 and 17:30 to 18:30 windows | continuous, recomputed per minute, no easing needed | Same (time-based, not motion). |
 | A2 | Scene palette change (weather change, e.g. after logging) | state change | 1.2 s `easeInOut` on gradient stops | Instant change. |
 | A3 | Glyph symbol change | state change or 06:00/18:00 | `.symbolEffect(.replace.magic(fallback: .downUp.byLayer))`, about 0.6 s | `.replace` with a 0.2 s opacity cross-fade. |
-| A4 | Rain | period state active | Canvas, 30 fps max (`TimelineView(.animation(minimumInterval: 1/30))`). Fall speed 900 pt/s (iPad 1100). Intensity ramps 0 to 1 over 1.5 s (`easeIn`) when rain starts. | No rain (static cloud only). |
+| A4 | Rain | period state active | Canvas, display rate (120 fps on ProMotion, 60 fps otherwise; `TimelineView(.animation)`). Fall speed 900 pt/s (iPad 1100). Intensity ramps 0 to 1 over 1.5 s (`easeIn`) when rain starts. | No rain (static cloud only). |
 | A5 | Lightning (period night) | random timer 6 to 14 s, `.task(id: palette)` | `KeyframeAnimator`: opacity 0 at 0 s, 0.55 at 0.06 s, 0.10 at 0.12 s, 0.50 at 0.18 s, 0 at 0.50 s. Overlay colour `#CBB8FF`. Bolt symbol flashes with the overlay. | No flash, ever. Lightning is off in the static scene. |
 | A6 | Sun | non-period day | `.symbolEffect(.pulse, options: .repeating.speed(0.5))` (about 4 s cycle) | Off. |
 | A7 | Stars | non-period night and period night | Canvas, each star alpha sine 3 to 5 s, amplitude 0.3 | Stars static at 0.7 alpha. |
@@ -140,7 +140,7 @@ Colour scheme: the scene is identical in light and dark. The main screen pins `.
 
 - Root: `ZStack { SkyView; content }` with `.ignoresSafeArea()` on the sky only.
 - Sky: `TimelineView(.everyMinute)` for A1; `LinearGradient` for the palette (MeshGradient optional for the sun glow, iOS 18+). `Canvas` for rain, stars, and the lightning overlay.
-- Rain: `TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isActive || reduceMotion))`.
+- Rain: `TimelineView(.animation(paused: !isActive || reduceMotion))`.
 - Symbols: `Image(systemName:).symbolRenderingMode(.palette).foregroundStyle(...)`; `.contentTransition(.symbolEffect(.replace.magic(fallback: .downUp.byLayer)))`; `.symbolEffect(.pulse, options: .repeating.speed(0.5), isActive: !reduceMotion && state == .sun)`.
 - Numeral: `Text("\(day)").contentTransition(.numericText(value: Double(day)))`.
 - Lightning: `KeyframeAnimator(initialValue: 0.0, trigger: flashCount) { ... }` with `CubicKeyframe`/`LinearKeyframe` as in section 7. Trigger from `.task(id: palette)` with `Task.sleep(for: .seconds(Double.random(in: 6...14)))`, cancelled on change.

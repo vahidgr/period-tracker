@@ -110,6 +110,21 @@ import Testing
         #expect(first == second)
     }
 
+    /// The scene now draws at the display rate (120 Hz on ProMotion, 60 Hz otherwise), so rain speed must depend on
+    /// elapsed time only, not on how many frames pass.
+    @Test func motionIsTheSameAtThirtyAndOneHundredTwentyFramesPerSecond() {
+        var slow = RainSimulation(seed: 91)
+        var fast = RainSimulation(seed: 91)
+        for _ in 0..<90 { slow.step(dt: 1.0 / 30, intensity: 1, bounds: Self.phone) }
+        for _ in 0..<360 { fast.step(dt: 1.0 / 120, intensity: 1, bounds: Self.phone) }
+        #expect(abs(slow.elapsed - fast.elapsed) < 1e-9)
+        #expect(!slow.streaks.isEmpty)
+        #expect(abs(slow.streaks.count - fast.streaks.count) <= 4)
+        let slowMean = slow.streaks.map(\.y).reduce(0, +) / Double(slow.streaks.count)
+        let fastMean = fast.streaks.map(\.y).reduce(0, +) / Double(fast.streaks.count)
+        #expect(abs(slowMean - fastMean) < 0.05 * Self.phone.height)
+    }
+
     @Test func populationStaysBounded() {
         var rain = RainSimulation(seed: 21)
         var peakStreaks = 0

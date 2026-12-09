@@ -89,12 +89,12 @@ struct ThunderstormScene: View {
         !reduceMotion && scenePhase == .active
     }
 
-    /// One cloud layer. Its 12 fps timer only moves the layer; the layer itself is rasterised once.
+    /// One cloud layer. Its display-rate timeline only moves the layer; the layer itself is rasterised once.
     /// Reduce Motion pauses the timer and keeps the layer still.
     @ViewBuilder
     private func cloudLayer(_ layers: [ThunderCloudField.Layer], index: Int, size: CGSize) -> some View {
         if let layer = layers.first(where: { $0.index == index }) {
-            TimelineView(.animation(minimumInterval: 1.0 / 12, paused: reduceMotion)) { timeline in
+            TimelineView(.animation(paused: reduceMotion)) { timeline in
                 ThunderCloudLayerView(billows: layer.billows, layer: index, size: size, palette: palette)
                     .equatable()
                     .offset(x: reduceMotion ? 0 : ThunderCloudField.drift(

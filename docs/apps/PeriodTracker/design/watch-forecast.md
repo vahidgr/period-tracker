@@ -82,7 +82,7 @@ Page 2: "Period started today" button fill #B3264F, label white 100%. "Logged to
 | Sun rays | always (day) | one revolution per 60 s, `.linear`, from `TimelineView` date | static |
 | Moon drift | always (night) | ±2 pt, 8 s `.easeInOut`, repeats | static |
 | Stars twinkle | always (night) | opacity 0.4 ↔ 1.0, 2.5 s, staggered per star | static at 70% |
-| Rain | period | streaks fall one screen height per 0.9 s, `TimelineView(.animation(minimumInterval: 1/24))` | static streaks at 40% |
+| Rain | period | streaks fall one screen height per 0.9 s, `TimelineView(.animation)` | static streaks at 40% |
 | Lightning flash | storm, every 8 s (from `timeline.date` modulo 8) | 120 ms up to 20% white over sky, 180 ms down, behind text | no flash; bolt glyph stays |
 | Log transition | "Period started today" succeeds | cloud fades in 0.6 s, rain density ramps 0 → full over 1.2 s, `.easeIn` | instant condition crossfade 0.2 s |
 | Day number | cycle day changes | `.contentTransition(.numericText())`, 0.3 s | no transition |
@@ -131,7 +131,7 @@ Random particle positions use a seeded generator, so frames are stable across re
 ## 11. SwiftUI API notes
 
 - Root: `TabView { page1; page2 }.tabViewStyle(.verticalPage)`.
-- Hero: `TimelineView(.animation(minimumInterval: 1.0/24, paused: isLuminanceReduced)) { ctx in Canvas { … } }`.
+- Hero: `TimelineView(.animation(paused: isLuminanceReduced)) { ctx in Canvas { … } }`.
 - Sun pulse: `PhaseAnimator([1.0, 1.05]) { … } animation: { _ in .easeInOut(duration: 2) }`.
 - Symbols: `.symbolEffect(.bounce, value:)`; `.symbolEffect(.variableColor.iterative)` only for the storm bolt, off under Reduce Motion.
 - Sky: `LinearGradient` (cheap). `MeshGradient` is optional for the storm only, watchOS 11+, not required.

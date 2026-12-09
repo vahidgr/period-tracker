@@ -26,7 +26,7 @@ struct RedSunScene: View {
         let animated = !reduceMotion
         let scenePalette = palette
         let sceneIsNight = isNight
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animated)) { timeline in
+        TimelineView(.animation(paused: !animated)) { timeline in
             let time = animated ? timeline.date.timeIntervalSinceReferenceDate : 0
             Canvas { context, size in
                 RedSunPainter(
