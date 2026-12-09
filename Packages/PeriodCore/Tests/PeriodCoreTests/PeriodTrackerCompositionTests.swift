@@ -5,10 +5,9 @@ import Testing
 /// The composition root the Watch app uses: a model whose log syncs with the remote copy.
 @MainActor
 @Suite struct PeriodTrackerCompositionTests {
+    let temporary = TemporaryFolders()
     func temporaryFileURL() -> URL {
-        FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathComponent("period-log.json")
+        temporary.fileURL()
     }
 
     @Test func synchronizeCopiesTheDeviceLogToTheRemote() async {

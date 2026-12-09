@@ -6,10 +6,9 @@ import Testing
 /// The backup file the DEBUG cycle picks use to hold the saved log. Sad paths are checked here as thrown errors;
 /// `PeriodTrackerModel` logs them (see DevCycleWriteTests).
 @Suite struct DevLogBackupStoreTests {
+    let temporary = TemporaryFolders()
     func temporaryStore() -> DevLogBackupStore {
-        DevLogBackupStore(repositoryURL: FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathComponent("period-log.json"))
+        DevLogBackupStore(repositoryURL: temporary.fileURL())
     }
 
     func setPermissions(_ url: URL, _ mode: Int) throws {

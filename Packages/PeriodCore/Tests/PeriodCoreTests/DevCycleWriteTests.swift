@@ -6,6 +6,7 @@ import Testing
 /// DEBUG cycle picks write the saved log through the model, so they persist, sync, and restore on Live.
 @MainActor
 @Suite struct DevCycleWriteTests {
+    let temporary = TemporaryFolders()
     let calendar = Calendar(identifier: .gregorian)
 
     nonisolated func day(_ d: Int) -> Date {
@@ -13,9 +14,7 @@ import Testing
     }
 
     func temporaryRepository() -> PeriodLogRepository {
-        PeriodLogRepository(fileURL: FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathComponent("period-log.json"))
+        PeriodLogRepository(fileURL: temporary.fileURL())
     }
 
     func makeModel(
