@@ -48,17 +48,4 @@ public enum WeatherCondition: String, Sendable, CaseIterable {
         case .noData: "No data"
         }
     }
-
-    /// SF Symbol for the weather.
-    public var symbolName: String {
-        switch self {
-        case .sunny: "sun.max.fill"
-        case .clearNight: "moon.stars.fill"
-        case .rain: "cloud.rain.fill"
-        case .thunderstorm: "cloud.bolt.rain.fill"
-        case .redSky: "sunset.fill"
-        case .redSkyNight: "moon.haze.fill"
-        case .noData: "cloud.fill"
-        }
-    }
 }
