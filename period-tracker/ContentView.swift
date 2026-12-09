@@ -7,7 +7,12 @@ struct ContentView: View {
 
     var body: some View {
         CycleSummaryView(model: model)
-            .task { await model.synchronize() }
+            .task {
+                #if os(iOS)
+                model.startCompanionSync(WatchConnectivityPeriodLogChannel())
+                #endif
+                await model.synchronize()
+            }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 Task { await model.synchronize() }

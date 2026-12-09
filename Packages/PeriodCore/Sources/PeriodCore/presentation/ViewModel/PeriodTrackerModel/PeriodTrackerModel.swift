@@ -10,11 +10,13 @@ public final class PeriodTrackerModel {
 
     private let repository: PeriodLogRepository
     private let synchronizer: PeriodLogSynchronizer?
+    private let companionSynchronizer: PeriodLogCompanionSynchronizer
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let observability: any ObservabilityService
     /// The last queued sync. Each new sync waits for it, so syncs run one at a time in the order requested.
     private var syncQueue: Task<Void, Never>?
+    private var companion: (any PeriodLogCompanionChannel)?
 
     public init(
         repository: PeriodLogRepository,
@@ -25,6 +27,7 @@ public final class PeriodTrackerModel {
     ) {
         self.repository = repository
         self.synchronizer = synchronizer
+        self.companionSynchronizer = PeriodLogCompanionSynchronizer(repository: repository, observability: observability)
         self.calendar = calendar
         self.now = now
         self.observability = observability
@@ -73,23 +76,62 @@ public final class PeriodTrackerModel {
         await task.value
     }
 
+    /// Connects the paired companion device. Snapshots it sends are applied as they arrive. Calling this again
+    /// has no effect.
+    public func startCompanionSync(_ channel: any PeriodLogCompanionChannel) {
+        guard companion == nil else { return }
+        companion = channel
+        channel.activate()
+        Task { @MainActor in
+            for await snapshot in channel.received {
+                self.receiveCompanion(snapshot)
+            }
+        }
+    }
+
+    /// Applies a snapshot from the companion. If the device copy is newer, sends it back once so the companion
+    /// converges. Failures are logged by the companion synchronizer and leave the device log unchanged.
+    func receiveCompanion(_ snapshot: PeriodLogSnapshot) {
+        do {
+            switch try companionSynchronizer.receive(snapshot) {
+            case .inSync:
+                break
+            case let .adopted(agreed):
+                log = agreed.log
+            case let .keptLocal(local):
+                sendCompanion(local)
+            }
+        } catch {
+            // Already logged by the companion synchronizer.
+        }
+    }
+
     private func runSynchronization(_ synchronizer: PeriodLogSynchronizer) async {
         do {
-            log = try await synchronizer.synchronize().log
+            let agreed = try await synchronizer.synchronize()
+            log = agreed.log
+            sendCompanion(agreed)
         } catch {
             // Already logged by the synchronizer; the device keeps its own copy until the next attempt.
         }
     }
 
+    private func sendCompanion(_ snapshot: PeriodLogSnapshot) {
+        // The channel logs its own send failures; a failed send does not stop CloudKit sync.
+        try? companion?.send(snapshot)
+    }
+
     private func persist() {
+        let snapshot = PeriodLogSnapshot(log: log, updatedAt: now())
         do {
-            try repository.save(PeriodLogSnapshot(log: log, updatedAt: now()))
+            try repository.save(snapshot)
             errorMessage = nil
         } catch {
             observability.logError(event: "viewModel.save.failed", message: error.localizedDescription)
             errorMessage = "Could not save. Try again."
             return
         }
+        sendCompanion(snapshot)
         if synchronizer != nil {
             Task { await synchronize() }
         }

@@ -81,7 +81,7 @@ Rule (`PeriodSkyRule`, PeriodCore):
 - Watch: the live scene with the same rule. Under Always-On (`isLuminanceReduced`) or Reduce Motion the scene is a static frame.
 - Scenes are shared through PeriodCore's public `PeriodWeatherSky`; no copy in the widget or watch target.
 - Per-platform layout, not Mac-specific: widget families as today (system small, system medium on Mac; plus accessory rectangular on iPhone/iPad). Watch: a single page.
-- The watch log syncs through CloudKit (see Data and sharing). Until the first sync completes, the watch shows what it last saved.
+- The watch log syncs through WatchConnectivity and CloudKit (see Data and sharing). Until the first sync completes, the watch shows what it last saved.
 - Localization: `Day N` text is English in this increment, matching the existing app's strings. Translation to the 14 supported languages is an open item.
 - Acceptance: period day shows the scene and `Day N`; non-period day and no data show nothing; widget entries change at 06:00 and 18:00; Reduce Motion shows a still frame; text is not colour-only.
 - Sync acceptance: a period logged on the iPhone appears on the Watch after sync; an undo on either device removes the entry on the other; a mismatch is logged and fixed.
@@ -111,6 +111,8 @@ Rule (`PeriodSkyRule`, PeriodCore):
 - `period-log.json` holds a snapshot: the log plus `updatedAt`, the time it last changed. A file from before this change (a bare log) loads with its file modification date as `updatedAt`.
 - Devices: iPhone, iPad, and Mac share the App Group file. The widget reads the same file. The Watch keeps its own file in its app sandbox.
 - Sync (CloudKit, private database, container `iCloud.com.vahidghanbarpour.periodtracker`): one record `PeriodLogSnapshot` named `period-log` holds the snapshot. Each device syncs on launch, when the app becomes active, and after each change. The Watch syncs on launch and when it becomes active.
+- Companion path (WatchConnectivity, iPhone and Watch only): each device sends its snapshot with `updateApplicationContext` after each change and after each sync. The receiving device applies the same rule as CloudKit. A device that holds the newer snapshot sends it back once, so the other device converges. The Watch does not need an iCloud account for this path, so it works when CloudKit does not. The companion path does not replace CloudKit: iPad and Mac still sync only through CloudKit.
+- Companion failures are logged as `sync.companion.failed`. A failed companion send does not stop the CloudKit sync.
 - Rule: the newer snapshot wins as a whole, so an undo on one device removes the entry everywhere. Equal timestamps with different logs: the remote copy wins, so every device converges.
 - Mismatch: every mismatch is logged (`sync.mismatch`) before it is fixed. After the fix both copies are read back and compared; a copy that still differs is logged (`sync.verify.failed`). Every sync failure is logged. No sync error is shown to the user in this increment; the device keeps its own log until the next attempt.
 - Known limit: if two devices change the log while offline, the older change is lost when they sync.
