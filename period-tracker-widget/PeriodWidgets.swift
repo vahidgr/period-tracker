@@ -69,8 +69,9 @@ nonisolated struct PeriodProvider: TimelineProvider {
         ) ?? now.addingTimeInterval(86_400)
     }
 
+    /// A failed read is logged through OSLog and the widget shows its blank state.
     private func loadLog() -> PeriodLog {
-        (try? repository.load()) ?? PeriodLog()
+        PeriodLogReadOnlyLoader.load(from: repository, observability: OSLogObservabilityService(category: "widget"))
     }
 
     private func entry(at date: Date, log: PeriodLog, calendar: Calendar) -> PeriodEntry {
