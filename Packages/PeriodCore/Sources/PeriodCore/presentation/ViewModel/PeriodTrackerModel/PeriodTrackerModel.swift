@@ -14,6 +14,7 @@ public final class PeriodTrackerModel {
     private let now: @Sendable () -> Date
     private let calendar: Calendar
     private let observability: any ObservabilityService
+    private let widgets: any WidgetTimelineReloading
     /// The last queued sync. Each new sync waits for it, so syncs run one at a time in the order requested.
     private var syncQueue: Task<Void, Never>?
     private var companion: (any PeriodLogCompanionChannel)?
@@ -21,12 +22,14 @@ public final class PeriodTrackerModel {
     public init(
         repository: PeriodLogRepository,
         synchronizer: PeriodLogSynchronizer? = nil,
+        widgets: any WidgetTimelineReloading = NoWidgetTimelineReloader(),
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = { Date() },
         observability: any ObservabilityService = OSLogObservabilityService(category: "viewModel")
     ) {
         self.repository = repository
         self.synchronizer = synchronizer
+        self.widgets = widgets
         self.companionSynchronizer = PeriodLogCompanionSynchronizer(repository: repository, observability: observability)
         self.calendar = calendar
         self.now = now
@@ -98,6 +101,7 @@ public final class PeriodTrackerModel {
                 break
             case let .adopted(agreed):
                 log = agreed.log
+                widgets.reloadWidgets()
             case let .keptLocal(local):
                 sendCompanion(local)
             }
@@ -109,7 +113,10 @@ public final class PeriodTrackerModel {
     private func runSynchronization(_ synchronizer: PeriodLogSynchronizer) async {
         do {
             let agreed = try await synchronizer.synchronize()
-            log = agreed.log
+            if agreed.log != log {
+                log = agreed.log
+                widgets.reloadWidgets()
+            }
             sendCompanion(agreed)
         } catch {
             // Already logged by the synchronizer; the device keeps its own copy until the next attempt.
@@ -134,6 +141,7 @@ public final class PeriodTrackerModel {
             errorMessage = "Could not save. Try again."
             return false
         }
+        widgets.reloadWidgets()
         sendCompanion(snapshot)
         if synchronizer != nil {
             Task { await synchronize() }

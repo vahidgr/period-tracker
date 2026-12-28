@@ -26,7 +26,8 @@ struct ContentView: View {
         )
         return PeriodTrackerModel(
             repository: repository,
-            synchronizer: PeriodLogSynchronizer(repository: repository, remote: CloudKitPeriodLogStore())
+            synchronizer: PeriodLogSynchronizer(repository: repository, remote: CloudKitPeriodLogStore()),
+            widgets: WidgetKitTimelineReloader()
         )
     }
 }
