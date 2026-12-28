@@ -1,6 +1,6 @@
 # Period Tracker — UI specification
 
-Status: v2.2 (Watch shows the same weather screen as iPhone; period-only sky is widgets only; DEBUG cycle picks write the saved log so they sync; no-data landscape scene). v2.1 (adds period-only sky widgets and Watch). Status v2.0 (Forecast redesign). The screen is the weather. Replaces the v1.x cycle-ring design. The detailed per-platform designs are in [design/](design/): [iPhone and iPad](design/iphone-forecast.md), [Mac](design/mac-forecast.md), [Watch](design/watch-forecast.md). Where those files differ from this summary, this file governs; the boundary below was reconciled across all three.
+Status: v2.3 (Watch page 1 shows one day-count line, `Day N` on period days; the engineer must confirm the page layout). v2.2 (Watch shows the same weather screen as iPhone; period-only sky is widgets only; DEBUG cycle picks write the saved log so they sync; no-data landscape scene). v2.1 (adds period-only sky widgets and Watch). Status v2.0 (Forecast redesign). The screen is the weather. Replaces the v1.x cycle-ring design. The detailed per-platform designs are in [design/](design/): [iPhone and iPad](design/iphone-forecast.md), [Mac](design/mac-forecast.md), [Watch](design/watch-forecast.md). Where those files differ from this summary, this file governs; the boundary below was reconciled across all three.
 
 Physical reference for the ForecastSky scenes: [design/forecast-sky-physics.md](design/forecast-sky-physics.md).
 
@@ -31,7 +31,7 @@ Implemented in `WeatherCondition` (PeriodCore), tested.
 |---|---|---|
 | Main screen (`CycleSummaryView`) | iPhone, iPad | Single screen: hero (weather symbol, DAY, cycle day, phase · weather, next-period line), actions, error, disclaimer. |
 | Main screen | Mac | Same stack in a 360×460 default window (minimum 300×400). Keyboard and menu commands, see Mac spec. |
-| Main screen | Apple Watch | Same weather as iPhone for every condition (v2.2). Two vertical pages. Page 1: weather hero and disclaimer. Page 2: the two actions. |
+| Main screen | Apple Watch | Weather scene for every condition (v2.2). Two vertical pages. Page 1: one day-count line (v2.3, see "Watch: sync and parity"). Page 2: the two actions. |
 | Widget (`PeriodWidget`) | iPhone/iPad, Mac | Period-only sky (section "Widgets: period-only sky"). |
 | Watch app (`PeriodWatchApp`) | Apple Watch | Hosts the main screen (`CycleSummaryView`). The period-only sky no longer applies to the Watch app (v2.2). |
 
@@ -63,7 +63,7 @@ Different per platform: window and paging, font sizes, glyph and numeral sizes, 
 7. Error capsule (only on load or save failure): `Could not read saved data.` or `Could not save. Try again.`
 8. Disclaimer: `Estimates only. Not for contraception or medical decisions.`
 
-On Watch, items 1–4 and 6–8 minus the buttons are on page 1; the buttons are on page 2.
+On Watch, page 1 shows only the day-count line (v2.3, see "Watch: sync and parity"); the buttons are on page 2.
 
 ## Widgets: period-only sky (v2.1, widgets only from v2.2)
 
@@ -87,9 +87,14 @@ Rule (`PeriodSkyRule`, PeriodCore):
 - Localization: `Day N` text is English in this increment, matching the existing app's strings. Translation to the 14 supported languages is an open item.
 - Acceptance: period day shows the scene and `Day N`; non-period day and no data show nothing; the widget reloads at 00:00, 06:00, and 18:00, and each loop animates the scenery at 30 fps while `Day N` stays still; Reduce Motion shows a still frame; text is not colour-only.
 
-## Watch: sync and parity (v2.2)
+## Watch: sync and parity (v2.2, page 1 changed in v2.3)
 
-- The Watch app shows the main screen weather for every condition, including no data (engineer decision, 2026-12-09). Visuals match the iPhone: the same `WeatherCondition`, palettes, scenes and text.
+- v2.3 (2026-12-28, advisor decision recorded for the engineer to confirm): Watch page 1 shows one day-count line over the weather scene, from `CyclePresentation.watchDayCountText`:
+  - Period days: `Day N` (1-based, the same as the widget and the iPhone's `DAY` numeral).
+  - Other days: `N days until period`. Late: `N days late`.
+  - Nothing logged: no text; VoiceOver reads the weather name.
+  - Page 1 does not show the phase line, the next-period line, or the disclaimer. Open for the engineer: whether the disclaimer moves to page 2, and what the no-data page should say.
+- The Watch app shows the main screen weather scene for every condition, including no data (engineer decision, 2026-12-09). Scenes, palettes and `WeatherCondition` match the iPhone.
 - The Watch log syncs through WatchConnectivity and CloudKit (see Data and sharing). Until the first sync completes, the watch shows what it last saved.
 - Always-On (`isLuminanceReduced`) and Reduce Motion: every scene shows its static frame; no animation, and all text remains.
 - Sync acceptance: a period logged on the iPhone appears on the Watch after sync; an undo on either device removes the entry on the other; a DEBUG cycle pick on the iPhone (below) appears on the Watch after sync; a mismatch is logged and fixed.

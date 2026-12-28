@@ -21,11 +21,10 @@ Design and behavior: [ui-spec.md](ui-spec.md).
 period-tracker/                       iOS + macOS app target (existing Xcode project)
   MyApp.swift, ContentView.swift      single-screen app
   period-tracker.entitlements         App Group for widget sharing
-period-tracker Watch App/             watchOS app (new)
+period-tracker-watchos Watch App/     watchOS app
   PeriodWatchApp.swift
-PeriodWidgets/                        WidgetKit extension (new)
+period-tracker-widget/               WidgetKit extension (Period Sky)
   PeriodWidgets.swift
-  PeriodWidgets.entitlements
 Packages/PeriodCore/                  shared Swift package (logic, storage, view model, shared view)
   Sources/PeriodCore/domain/          PeriodLog, CycleStatus, CycleCalculator
   Sources/PeriodCore/data/            PeriodLogRepository (JSON file)
@@ -49,25 +48,25 @@ docs/ai-guidelines/                   workspace guidelines (AGENTS.md)
 
 | Piece | State |
 |---|---|
-| `PeriodCore` package | Done. `swift build` passes; `swift test` passes (24 tests in 4 suites). |
-| iOS/macOS app code | Written. Type-checks with `swiftc` against the package (see Verification). |
-| Watch app code | Written. Type-checks with `swiftc`. |
-| Widget code | Written. Type-checks with `swiftc`. |
-| Xcode targets for Watch and Widget | **Not created.** The project file is not edited for them. |
-| Package link in the app target | **Not done.** The app imports `PeriodCore`, so it does not build until the package is linked. |
-| Entitlements in Xcode build settings | **Not done.** Set `CODE_SIGN_ENTITLEMENTS` for the app and widget targets. |
-| Xcode MCP build and UI checks | **Not run.** Xcode MCP is not connected in session 1. |
-| Cross-device sync (iPhone ↔ Watch ↔ Mac) | Not started. |
+| `PeriodCore` package | Done. `swift build` and `swift test` pass. |
+| iOS/macOS app target | Done. Linked to `PeriodCore`; builds for iPhone, iPad, and Mac through Xcode MCP. |
+| Watch app target | Done. Builds through Xcode MCP and runs on Apple Watch Ultra 4. |
+| Widget extension (`PeriodWidget`) | Done. Builds, is embedded in the app, and reloads after each saved change (2026-12-28). Its entitlements are `period-tracker-widgetExtension.entitlements`. |
+| Entitlements | Done. App Group `group.vahidghanbarpour.periodtracker` on the app, widget, and Watch app. |
+| Cross-device sync, iPhone ↔ Watch | Code done (WatchConnectivity, with activation queueing as of 2026-12-28). Not verified end to end in the simulator: the iPhone's WatchConnectivity session does not reach `activated` there, even with the simulator pair re-created. |
+| Cross-device sync, iPad and Mac | CloudKit only. Not verified without an iCloud account. |
 
-## Xcode setup (to finish wiring)
+## Xcode setup (done)
 
-1. **Link the package to the app target** `period-tracker`: File > Add Package Dependencies > Add Local… > `Packages/PeriodCore`. Add the `PeriodCore` product to the app target.
-2. **Set entitlements** on `period-tracker`: Build Settings > Code Signing Entitlements = `period-tracker/period-tracker.entitlements`. Add the App Groups capability with `group.devplaceholder.period-tracker` if Xcode asks.
-3. **Create the Watch target**: File > New > Target > watchOS > App. Name `period-tracker Watch App`. Replace its generated files with `period-tracker Watch App/PeriodWatchApp.swift`. Link `PeriodCore`. Make sure the watch app is embedded in the iOS app.
-4. **Create the widget target**: File > New > Target > Widget Extension. Name `PeriodWidgets`. Replace the generated files with `PeriodWidgets/PeriodWidgets.swift`. Set entitlements to `PeriodWidgets/PeriodWidgets.entitlements`. Link `PeriodCore`. Make sure it is embedded in the app.
-5. Build each target for an iPhone simulator, an iPad simulator, a Mac, and a Watch simulator.
+The targets, package link, and entitlements were set up in Xcode. The steps below are kept as history. Do not repeat them.
 
-The project file uses a format this session could not verify (`project.xcproj`, Xcode 27). Hand-editing it was avoided on purpose.
+1. Link the package to the app target `period-tracker` (done).
+2. Set entitlements on `period-tracker` (done). The App Group is `group.vahidghanbarpour.periodtracker`; the placeholder `group.devplaceholder.period-tracker` is no longer used.
+3. Create the Watch target `period-tracker-watchos Watch App` (done).
+4. Create the widget target `period-tracker-widgetExtension` (done). Its sources are in `period-tracker-widget/`.
+5. Build each target for an iPhone simulator, an iPad simulator, a Mac, and a Watch simulator (done for the app; see the E2E report in `e2e-bug-report-2026-12-28.md`).
+
+The project file is `period-tracker.xcodeproj/project.xcproj`.
 
 ## Decisions made (session 1)
 

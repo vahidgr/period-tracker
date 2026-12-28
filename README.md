@@ -11,14 +11,14 @@ A minimal menstrual cycle tracker. One screen per platform: log the first day of
 - One-tap "Period started today" logging, with undo for the last entry.
 - Current cycle day and phase: Period, Follicular, Fertile window, Luteal.
 - Next-period estimate, including "days late" when a period is overdue.
-- Widget showing the cycle day and next period, sharing data with the iPhone/Mac app.
+- Home Screen widget ("Period Sky"): on period days, a rain or thunderstorm scene and "Day N". Blank on other days. Shares data with the iPhone/Mac app.
 
 ## Repository layout
 
 ```
 period-tracker/                 iPhone/iPad/Mac app (SwiftUI)
-period-tracker Watch App/       Apple Watch app
-PeriodWidgets/                  WidgetKit extension
+period-tracker-watchos Watch App/ Apple Watch app
+period-tracker-widget/       WidgetKit extension (Period Sky)
 Packages/PeriodCore/            shared Swift package: cycle math, storage, view model, shared screen
 docs/apps/PeriodTracker/        handoff notes and UI specification
 ```
@@ -46,7 +46,7 @@ cd period-tracker
 open period-tracker.xcodeproj
 ```
 
-Opening the project alone is not enough yet. The Watch and widget targets and the package link still need to be set up in Xcode. The steps are in [docs/apps/PeriodTracker/README.md](docs/apps/PeriodTracker/README.md#xcode-setup-to-finish-wiring).
+The Watch and widget targets and the package link are set up in the Xcode project. For the current status and known gaps, see [docs/apps/PeriodTracker/README.md](docs/apps/PeriodTracker/README.md#status).
 
 ## Testing
 
