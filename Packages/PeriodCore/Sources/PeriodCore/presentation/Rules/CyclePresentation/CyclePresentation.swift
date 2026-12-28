@@ -10,6 +10,12 @@ public enum PhaseAccent: String, Sendable, CaseIterable {
 
 /// Pure presentation rules shared by the app, the Watch app, and the widget.
 public enum CyclePresentation {
+    /// Apple Watch page one with nothing logged: the headline and the hint below it.
+    public static let watchNoDataHeadline = "No period logged yet"
+    public static let watchNoDataHint = "Swipe up to log a period."
+    /// Apple Watch page one when the saved file cannot be read. Matches the model's error message.
+    public static let watchLoadFailedHeadline = "Could not read saved data."
+
     /// Fraction of the estimated cycle elapsed, clamped to 0...1. Day 1 is 0.
     public static func cycleProgress(for status: CycleStatus) -> Double {
         guard status.cycleLength > 0 else { return 0 }

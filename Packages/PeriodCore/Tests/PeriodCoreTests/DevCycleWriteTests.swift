@@ -154,8 +154,10 @@ import Testing
         let observability = RecordingObservabilityService()
         let model = makeModel(repository: repository, observability: observability)
         model.applyDevCycle(.period)
-        #expect(observability.events.contains("devCycle.backup.failed"))
-        #expect(model.errorMessage == "Could not save. Try again.")
+        // The load-failure block stops the pick before any backup is attempted.
+        #expect(observability.events.contains("viewModel.write.blocked"))
+        #expect(model.errorMessage == "Could not read saved data.")
+        #expect(model.log.starts.isEmpty)
         #expect(try Data(contentsOf: repository.fileURL) == Data("broken".utf8))
         #expect(!DevLogBackupStore(repositoryURL: repository.fileURL).exists)
     }

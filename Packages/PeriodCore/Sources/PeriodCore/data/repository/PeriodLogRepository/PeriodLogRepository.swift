@@ -76,4 +76,38 @@ public struct PeriodLogRepository: Sendable {
             throw error
         }
     }
+
+    /// Renames the saved file in the same folder to `period-log.unreadable-YYYYMMDD-HHmmss.json`, using the local
+    /// date and time of `now` in `calendar`. A name already taken gets `-2`, `-3`, and so on. Never deletes data.
+    /// Returns the new URL, or `nil` when no file exists. A failed rename is logged and thrown.
+    public func moveUnreadableFileAside(now: Date, calendar: Calendar) throws -> URL? {
+        let fileManager = FileManager.default
+        guard fileManager.fileExists(atPath: fileURL.path) else { return nil }
+        let folder = fileURL.deletingLastPathComponent()
+        let stamp = Self.localStamp(for: now, calendar: calendar)
+        var destination = folder.appendingPathComponent("period-log.unreadable-\(stamp).json")
+        var suffix = 2
+        while fileManager.fileExists(atPath: destination.path) {
+            destination = folder.appendingPathComponent("period-log.unreadable-\(stamp)-\(suffix).json")
+            suffix += 1
+        }
+        do {
+            try fileManager.moveItem(at: fileURL, to: destination)
+        } catch {
+            observability.logError(event: "repository.moveAside.failed", message: error.localizedDescription)
+            throw error
+        }
+        return destination
+    }
+
+    /// `YYYYMMDD-HHmmss` in the calendar's time zone. Built from components so no date formatter is needed.
+    private static func localStamp(for date: Date, calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        func padded(_ value: Int?, _ width: Int) -> String {
+            let text = String(value ?? 0)
+            return String(repeating: "0", count: max(0, width - text.count)) + text
+        }
+        return padded(parts.year, 4) + padded(parts.month, 2) + padded(parts.day, 2)
+            + "-" + padded(parts.hour, 2) + padded(parts.minute, 2) + padded(parts.second, 2)
+    }
 }

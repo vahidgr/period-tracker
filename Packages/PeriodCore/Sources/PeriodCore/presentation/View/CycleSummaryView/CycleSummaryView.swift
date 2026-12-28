@@ -93,11 +93,12 @@ public struct CycleSummaryView: View {
         TabView {
             VStack(spacing: 6) {
                 Spacer(minLength: 0)
-                watchWeather(condition: condition)
+                watchWeather()
             }
             .padding(8)
             VStack(spacing: 8) {
                 actions(palette: palette)
+                footer
             }
             .padding(8)
         }
@@ -115,21 +116,37 @@ public struct CycleSummaryView: View {
         #endif
     }
 
-    /// Apple Watch page one: when a cycle is logged, the one day-count line over the sky. No other text and no icon.
-    /// With nothing logged the page is empty; VoiceOver reads the weather name.
-    private func watchWeather(condition: WeatherCondition) -> some View {
-        let line = CyclePresentation.watchDayCountText(for: status)
-        return VStack(spacing: 8) {
-            if let line {
+    /// Apple Watch page one: when a cycle is logged, the one day-count line over the sky. With nothing logged, a
+    /// headline and a hint to swipe up to log. VoiceOver reads the day count, or both no-data lines.
+    private func watchWeather() -> some View {
+        Group {
+            if let line = CyclePresentation.watchDayCountText(for: status) {
                 Text(line)
                     .font(.headline)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
+                    .accessibilityLabel(line)
+            } else if model.isLoadFailed {
+                // A corrupt file is not "nothing logged": say so, and point at the error capsule on page two.
+                Text(CyclePresentation.watchLoadFailedHeadline)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+            } else {
+                VStack(spacing: 4) {
+                    Text(CyclePresentation.watchNoDataHeadline)
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                    Text(CyclePresentation.watchNoDataHint)
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.8)
+                }
+                .accessibilityElement(children: .combine)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(line ?? condition.title)
     }
 
     /// Cycle day, phase, and the next-period line.
@@ -176,7 +193,7 @@ public struct CycleSummaryView: View {
             .foregroundStyle(palette.label)
             .controlSize(controlSize)
             .logShortcut()
-            .disabled(isLoggedToday)
+            .disabled(isLoggedToday || !model.canLog)
             .frame(maxWidth: 320)
 
             Button("Undo last entry") {
@@ -186,7 +203,7 @@ public struct CycleSummaryView: View {
             .tint(.white)
             .controlSize(controlSize)
             .undoShortcut()
-            .disabled(!model.canUndo)
+            .disabled(!model.canUndo || !model.canLog)
 
             // The capsule always takes its height, so the hero and buttons do not move when an error appears or clears.
             Text(errorMessage ?? " ")
@@ -198,6 +215,16 @@ public struct CycleSummaryView: View {
                 .multilineTextAlignment(.center)
                 .opacity(errorMessage == nil ? 0 : 1)
                 .accessibilityHidden(errorMessage == nil)
+
+            // Shown only after a load failure. Moves the unreadable file aside and starts with an empty log.
+            if model.isLoadFailed {
+                Button("Start over") {
+                    model.startOverAfterLoadFailure()
+                }
+                .buttonStyle(.bordered)
+                .tint(.white)
+                .controlSize(controlSize)
+            }
         }
     }
 

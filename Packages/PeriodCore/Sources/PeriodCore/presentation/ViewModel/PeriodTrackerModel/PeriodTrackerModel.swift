@@ -7,6 +7,8 @@ import Observation
 public final class PeriodTrackerModel {
     public private(set) var log: PeriodLog
     public private(set) var errorMessage: String?
+    /// True when the saved file could not be read at launch. Writes are paused until the user starts over.
+    public private(set) var isLoadFailed = false
 
     private let repository: PeriodLogRepository
     private let synchronizer: PeriodLogSynchronizer?
@@ -40,6 +42,7 @@ public final class PeriodTrackerModel {
             observability.logError(event: "viewModel.load.failed", message: error.localizedDescription)
             self.log = PeriodLog()
             self.errorMessage = "Could not read saved data."
+            self.isLoadFailed = true
         }
     }
 
@@ -56,14 +59,39 @@ public final class PeriodTrackerModel {
         !log.starts.isEmpty
     }
 
+    /// False while the saved file is unreadable. Logging and undo are disabled then.
+    public var canLog: Bool {
+        !isLoadFailed
+    }
+
     public func logPeriodStartToday() {
+        guard ensureWritesAllowed() else { return }
         guard log.logStart(on: now(), calendar: calendar) else { return }
         persist()
     }
 
     public func undoLastStart() {
+        guard ensureWritesAllowed() else { return }
         guard log.removeLatestStart() != nil else { return }
         persist()
+    }
+
+    /// Moves the unreadable file aside (kept, never deleted), then starts with an empty log and syncs. Does nothing
+    /// when the load did not fail. If the move fails, the block stays and the failure is logged.
+    public func startOverAfterLoadFailure() {
+        guard isLoadFailed else { return }
+        do {
+            _ = try repository.moveUnreadableFileAside(now: now(), calendar: calendar)
+        } catch {
+            observability.logError(event: "viewModel.startOver.failed", message: error.localizedDescription)
+            return
+        }
+        isLoadFailed = false
+        errorMessage = nil
+        log = PeriodLog()
+        if synchronizer != nil {
+            Task { await synchronize() }
+        }
     }
 
     /// Reconciles the device log with the shared copy. Called on launch, whenever the app becomes active, and after
@@ -132,6 +160,8 @@ public final class PeriodTrackerModel {
     /// failed; the failure is logged.
     @discardableResult
     private func persist() -> Bool {
+        // Defence in depth: the public actions check first, before they change the in-memory log.
+        guard ensureWritesAllowed() else { return false }
         let snapshot = PeriodLogSnapshot(log: log, updatedAt: now())
         do {
             try repository.save(snapshot)
@@ -149,10 +179,20 @@ public final class PeriodTrackerModel {
         return true
     }
 
+    /// Returns `false` and logs `viewModel.write.blocked` while the saved file is unreadable.
+    private func ensureWritesAllowed() -> Bool {
+        guard !isLoadFailed else {
+            observability.logError(event: "viewModel.write.blocked", message: "Saved data could not be read; writes are paused.")
+            return false
+        }
+        return true
+    }
+
     #if DEBUG
     /// DEBUG only: makes the saved log match a cycle pick from the dev toolbar. `.live` restores the log from before
     /// the first non-Live pick. Other picks write through `persist()`, the same path as a logged start, so they sync.
     func applyDevCycle(_ cycle: DevSceneOverride.Cycle) {
+        guard ensureWritesAllowed() else { return }
         guard let target = DevCycleFixture.log(for: cycle, now: now(), calendar: calendar) else {
             restoreDevLog()
             return
@@ -165,6 +205,7 @@ public final class PeriodTrackerModel {
     /// DEBUG only: restores the log saved before the first dev cycle pick, then deletes that backup. Does nothing
     /// when there is no backup. A failed restore is logged and the backup is kept for the next attempt.
     func restoreDevLog() {
+        guard ensureWritesAllowed() else { return }
         let backup = devBackup
         guard backup.exists else { return }
         do {

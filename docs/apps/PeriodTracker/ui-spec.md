@@ -61,6 +61,7 @@ Different per platform: window and paging, font sizes, glyph and numeral sizes, 
 5. Primary button `Period started today`, disabled and retitled `Logged today` once today is logged.
 6. Secondary button `Undo last entry`, disabled when the log is empty. No confirmation (engineer-approved default).
 7. Error capsule (only on load or save failure): `Could not read saved data.` or `Could not save. Try again.`
+7a. Unreadable saved file: both log and undo are disabled, so the unreadable file is never overwritten. A `Start over` button appears under the capsule. It renames the file to `period-log.unreadable-YYYYMMDD-HHmmss.json` in the same folder (a `-2`, `-3` suffix if the name is taken), starts with an empty log, and syncs. Nothing is deleted. Engineer confirmation pending: the button copy, and whether sync after Start over may restore data from CloudKit or the Watch.
 8. Disclaimer: `Estimates only. Not for contraception or medical decisions.`
 
 On Watch, page 1 shows only the day-count line (v2.3, see "Watch: sync and parity"); the buttons are on page 2.
@@ -92,8 +93,9 @@ Rule (`PeriodSkyRule`, PeriodCore):
 - v2.3 (2026-12-28, advisor decision recorded for the engineer to confirm): Watch page 1 shows one day-count line over the weather scene, from `CyclePresentation.watchDayCountText`:
   - Period days: `Day N` (1-based, the same as the widget and the iPhone's `DAY` numeral).
   - Other days: `N days until period`. Late: `N days late`.
-  - Nothing logged: no text; VoiceOver reads the weather name.
-  - Page 1 does not show the phase line, the next-period line, or the disclaimer. Open for the engineer: whether the disclaimer moves to page 2, and what the no-data page should say.
+  - Nothing logged: the headline `No period logged yet`, and below it `Swipe up to log a period.`. VoiceOver reads both lines.
+  - Saved file unreadable: the headline `Could not read saved data.` (the error capsule on page 2 explains the options).
+  - Page 1 does not show the phase line, the next-period line, or the disclaimer. Page 2 shows the two actions, the error capsule, then the disclaimer `Estimates only. Not for contraception or medical decisions.`
 - The Watch app shows the main screen weather scene for every condition, including no data (engineer decision, 2026-12-09). Scenes, palettes and `WeatherCondition` match the iPhone.
 - The Watch log syncs through WatchConnectivity and CloudKit (see Data and sharing). Until the first sync completes, the watch shows what it last saved.
 - Always-On (`isLuminanceReduced`) and Reduce Motion: every scene shows its static frame; no animation, and all text remains.
