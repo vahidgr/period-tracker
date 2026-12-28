@@ -121,7 +121,9 @@ public final class PeriodTrackerModel {
     }
 
     /// Applies a snapshot from the companion. If the device copy is newer, sends it back once so the companion
-    /// converges. Failures are logged by the companion synchronizer and leave the device log unchanged.
+    /// converges. An adopted snapshot is then reconciled with iCloud at once, so iCloud decides the shared copy and
+    /// the pair does not keep a copy iCloud has not agreed to. Only adoption triggers this, so two agreeing devices
+    /// never send each other snapshots in a loop. Failures are logged and leave the device log unchanged.
     func receiveCompanion(_ snapshot: PeriodLogSnapshot) {
         do {
             switch try companionSynchronizer.receive(snapshot) {
@@ -130,6 +132,9 @@ public final class PeriodTrackerModel {
             case let .adopted(agreed):
                 log = agreed.log
                 widgets.reloadWidgets()
+                if synchronizer != nil {
+                    Task { await synchronize() }
+                }
             case let .keptLocal(local):
                 sendCompanion(local)
             }

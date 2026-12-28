@@ -85,4 +85,49 @@ import Testing
 
         #expect(model.log == companion.log)
     }
+
+    /// iCloud is the source of truth: a companion snapshot older than the iCloud copy must not leave the device on
+    /// its own copy. The device ends on the iCloud copy.
+    @Test func companionAdoptionDefersToANewerICloudCopy() async throws {
+        let repository = temporaryRepository()
+        let remote = InMemoryPeriodLogRemoteStore(snapshot: PeriodLogSnapshot(log: PeriodLog(starts: [self.day(7)]), updatedAt: self.day(8)))
+        let model = PeriodTrackerModel(
+            repository: repository,
+            synchronizer: PeriodLogSynchronizer(repository: repository, remote: remote),
+            calendar: calendar,
+            now: { self.day(5) }
+        )
+        // Newer than the device copy (empty), but older than the iCloud copy.
+        let companion = PeriodLogSnapshot(log: PeriodLog(starts: [self.day(3)]), updatedAt: self.day(6))
+
+        model.receiveCompanion(companion)
+        for _ in 0..<500 where model.log != remote.snapshot?.log {
+            await Task.yield()
+        }
+
+        #expect(model.log == PeriodLog(starts: [self.day(7)]))
+        #expect(try repository.load() == PeriodLog(starts: [self.day(7)]))
+        #expect(remote.snapshot?.log == PeriodLog(starts: [self.day(7)]))
+    }
+
+    /// An adopted companion snapshot that is newer than iCloud is pushed to iCloud, so iCloud holds it too.
+    @Test func adoptedCompanionSnapshotIsPushedToICloud() async throws {
+        let repository = temporaryRepository()
+        let remote = InMemoryPeriodLogRemoteStore()
+        let model = PeriodTrackerModel(
+            repository: repository,
+            synchronizer: PeriodLogSynchronizer(repository: repository, remote: remote),
+            calendar: calendar,
+            now: { self.day(5) }
+        )
+        let companion = PeriodLogSnapshot(log: PeriodLog(starts: [self.day(4)]), updatedAt: self.day(6))
+
+        model.receiveCompanion(companion)
+        for _ in 0..<500 where remote.snapshot?.log != companion.log {
+            await Task.yield()
+        }
+
+        #expect(remote.snapshot?.log == companion.log)
+        #expect(model.log == companion.log)
+    }
 }
