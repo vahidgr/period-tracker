@@ -188,15 +188,16 @@ public struct CycleSummaryView: View {
             .undoShortcut()
             .disabled(!model.canUndo)
 
-            if let error = errorMessage {
-                Text(error)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color(hex: 0xB3261E), in: .capsule)
-                    .multilineTextAlignment(.center)
-            }
+            // The capsule always takes its height, so the hero and buttons do not move when an error appears or clears.
+            Text(errorMessage ?? " ")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color(hex: 0xB3261E), in: .capsule)
+                .multilineTextAlignment(.center)
+                .opacity(errorMessage == nil ? 0 : 1)
+                .accessibilityHidden(errorMessage == nil)
         }
     }
 
