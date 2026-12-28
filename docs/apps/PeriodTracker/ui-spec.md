@@ -76,7 +76,7 @@ Rule (`PeriodSkyRule`, PeriodCore):
 |---|---|---|
 | Period day (`menstrual`, cycle days 1–5), day 06:00–17:59 | Rain scene | `Day N` (N = cycle day, 1–5) |
 | Period day, night 18:00–05:59 | Thunderstorm scene | `Day N` |
-| Any other phase, or nothing logged | None: no scene, no text | None |
+| Any other phase, or nothing logged | None: no scene, no text | Standard system widget background (`Rectangle().fill(.background)`), not a clear fill, which showed WidgetKit's white tile. Engineer to confirm the look on device. |
 
 - Engineer decision: the detail reads `Day N` (1-based), matching the app's day numbering.
 - Widget: animated scenery, static text (engineer decision, 2026-12-09: "static text, animated scenery, as high fps as possible"). The rain (day) or thunderstorm (night) scene is pre-rendered as timeline entries at 30 fps for a loop of up to 6 seconds, starting at the reload time. The loop ends at the next 00:00, 06:00, or 18:00 boundary if that is sooner. The widget then reloads, which plays the next loop and changes the scene on time. `Day N` does not animate.

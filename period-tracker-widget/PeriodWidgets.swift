@@ -105,6 +105,10 @@ struct PeriodWidgetView: View {
                         PeriodWeatherSky(condition: sky.condition, isNight: sky.isNight, frozenAt: entry.date)
                             .accessibilityHidden(true)
                     }
+                } else if entry.content == nil {
+                    // Blank day or no data: the standard system background, not a clear fill. A clear fill shows
+                    // WidgetKit's default white tile on the Home Screen.
+                    Rectangle().fill(.background)
                 } else {
                     Color.clear
                 }
