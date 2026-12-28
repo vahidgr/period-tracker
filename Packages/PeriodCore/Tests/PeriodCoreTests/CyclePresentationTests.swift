@@ -62,9 +62,9 @@ import Testing
     }
 
     @Test func watchDayCountCountsDaysSincePeriodOnPeriodDays() {
-        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 1, phase: .menstrual, untilNext: 27)) == "0 days since period")
-        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 2, phase: .menstrual, untilNext: 26)) == "1 day since period")
-        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 4, phase: .menstrual, untilNext: 24)) == "3 days since period")
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 1, phase: .menstrual, untilNext: 27)) == "Day 1")
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 2, phase: .menstrual, untilNext: 26)) == "Day 2")
+        #expect(CyclePresentation.watchDayCountText(for: cycle(day: 4, phase: .menstrual, untilNext: 24)) == "Day 4")
     }
 
     @Test func watchDayCountCountsDaysUntilPeriodOnOtherDays() {

@@ -32,7 +32,7 @@ import Testing
         model.logPeriodStartToday()
         #expect(WeatherCondition.make(for: model.status, hour: 10) == .rain)
         #expect(WeatherCondition.make(for: model.status, hour: 22) == .thunderstorm)
-        #expect(CyclePresentation.watchDayCountText(for: model.status) == "0 days since period")
+        #expect(CyclePresentation.watchDayCountText(for: model.status) == "Day 1")
 
         // Ten days later the cycle is past the period: sun by day, moon at night.
         // The watch shows the days until the next period.

@@ -27,8 +27,8 @@ public enum CyclePresentation {
         }
     }
 
-    /// The only text the Apple Watch shows over the sky: days since the period started (period days), days until the
-    /// next period (other days), or days late. Nil when nothing is logged.
+    /// The only text the Apple Watch shows over the sky: the 1-based cycle day on period days ("Day 1"), days until the
+    /// next period on other days, or days late. Nil when nothing is logged. Matches the widget's "Day N" rule.
     public static func watchDayCountText(for status: CycleStatus?) -> String? {
         guard let status else { return nil }
         let days = status.daysUntilNextPeriod
@@ -36,7 +36,7 @@ public enum CyclePresentation {
             return "\(dayPhrase(-days)) late"
         }
         if status.phase == .menstrual {
-            return "\(dayPhrase(max(status.cycleDay - 1, 0))) since period"
+            return "Day \(status.cycleDay)"
         }
         return "\(dayPhrase(days)) until period"
     }
